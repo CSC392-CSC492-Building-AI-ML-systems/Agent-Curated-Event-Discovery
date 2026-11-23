@@ -1,4 +1,4 @@
-from database import SessionLocal
+from .database import SessionLocal
 from sqlalchemy import select
 from backend.api.models.event import Tag
 from sqlalchemy.dialects.postgresql import insert

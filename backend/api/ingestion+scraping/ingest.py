@@ -52,7 +52,6 @@ def ingest():
             location = event.get("location", {})
             
             address = location.get("address", {})
-            print(f"address: {address}")
             if location.get("@type", "") == "VirtualLocation":
                 location["name"] = "Virtual"
                 address["streetAddress"] = location.get("url", {})
@@ -63,11 +62,20 @@ def ingest():
                 latitude = float(latitude)
             if longitude:
                 longitude = float(longitude)
+
+            description = event.get("description")
+            link = None
+            if description:
+                words = description.split()
+                for word in words:
+                    if "http" in word:
+                        link = word
+
             values.append(
                 {
                     "id": event.get("@id"),
                     "name": event.get("name"),
-                    "description": event.get("description"),
+                    "description": description,
                     "startdate": event.get("startDate"),
                     "enddate": event.get("endDate"),
                     "locationname": location.get("name"),
@@ -76,6 +84,7 @@ def ingest():
                     "locationpostalcode": address.get("postalCode", None),
                     "latitude": latitude,
                     "longitude": longitude,
+                    "link": link,
                 }
             )
 
@@ -90,7 +99,7 @@ def ingest():
                             func.nullif(stmt.excluded[c], "") if (c != "latitude" and c != "longitude") else stmt.excluded[c],
                             getattr(TogatherEvent, c),
                         )
-                        for c in ["name", "description", "startdate", "enddate", "locationname", "locationaddress", "city", "locationpostalcode", "latitude", "longitude"]
+                        for c in ["name", "description", "startdate", "enddate", "locationname", "locationaddress", "city", "locationpostalcode", "latitude", "longitude", "link"]
                     },
                 )
                 session.execute(stmt)
@@ -107,6 +116,32 @@ def ingest():
 
     print(f"finished, {total_events} events")
 
+
+def fetch_page(after=None):
+    params = {"context": "document", "limit": 200}
+
+    today = date.today()
+    future_date = today + relativedelta(months=+2)
+    params["startDate"] = today.isoformat()
+    params["endDate"] = future_date.isoformat()
+
+    if after:
+        params["after"] = after
+
+    response = requests.get(TOGATHER_URL, params=params, timeout=5)
+
+    response.raise_for_status()
+
+    return response.json()
+def view_changes():
+    after = None
+    while True:
+        data = fetch_page(after)
+        print(f"page {page_number}")
+        
+        events = data.get("items", [])
+    
+        page_number += 1
 
 if __name__ == "__main__":
     ingest()

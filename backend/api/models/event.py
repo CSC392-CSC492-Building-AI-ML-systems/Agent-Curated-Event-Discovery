@@ -25,6 +25,7 @@ class TogatherEvent(Base):
     locationpostalcode: Mapped[str] = mapped_column(Text)
     latitude: Mapped[float] = mapped_column(Float)
     longitude: Mapped[float] = mapped_column(Float)
+    link: Mapped[str] = mapped_column(Text)
     inserteddate: Mapped[date] = mapped_column(Date)
     scrapeddate: Mapped[date] = mapped_column(Date)
 

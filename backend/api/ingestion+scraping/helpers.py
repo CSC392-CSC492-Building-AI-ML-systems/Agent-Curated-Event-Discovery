@@ -4,7 +4,7 @@ import json
 from google import genai
 from google.genai import types
 import googlemaps
-from tags import get_all_tags_by_name
+from .tags import get_all_tags_by_name
 from typesafe_sdk import TypeSafeClient, Noul, NoulCriteria
 
 gemini = genai.Client(api_key=os.environ["GEMINI_API_KEY"])

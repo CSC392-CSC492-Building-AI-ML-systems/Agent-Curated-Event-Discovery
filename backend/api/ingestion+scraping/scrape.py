@@ -3,9 +3,9 @@ from dotenv import load_dotenv
 import os
 from backend.api.models.event import TogatherEvent
 from sqlalchemy import select, update, func
-from database import SessionLocal
-from event_insertion import insert_event
-from helpers import enhance_description, valid_event
+from .database import SessionLocal
+from .event_insertion import insert_event
+from .helpers import enhance_description, valid_event
 from datetime import datetime
 
 load_dotenv()
@@ -68,8 +68,31 @@ def scrape():
                 except Exception as e:
                     print(result)
                     print(e)
-                    #continue
 
 
 if __name__ == "__main__":
-    scrape()
+    # scrape()
+    event = {
+        "id": "https://staging.toronto.togather.foundation/events/01M7453W8XSJ54EQPN7MFD5CCX",
+        "name": "TEEN HANG OUT",
+        "description": "Drop in during lunch and hang out. Play video games, chill, and pass time your way. Games include Minecraft (PS4), Naruto Shippuden 4 (PS4), Need for Speed (PS4), NBA 2K25 (PS4) and more. This program is for teens. Drop in. Space may be limited. Room: 2nd Floor Program Room No registration required.",
+        "locationname": "Pape/Danforth",
+        "dates": ["2026-12-22T11:30:00"]
+    }
+    print("EVENT NAME: ", event["name"], ", EVENT DATES: ", event["dates"])
+    print(valid_event(event))   # Only proceed if <event> is assessed as likely to be an event
+
+    search_response = bb.search.web(
+        query=f"{event['name']}, {event['locationname']}",
+        num_results=5,
+    )
+    for result in search_response.results:
+        try:
+            fetch_response = bb.fetch_api.create(url=result.url, format='markdown')
+            if fetch_response.status_code == 200:
+                cleaned_event = enhance_description(event, fetch_response.content, result.url)
+                if cleaned_event is not None:
+                    print(f"cleaned_event: {cleaned_event}")
+        except Exception as e:
+            print(result)
+            print(e)
