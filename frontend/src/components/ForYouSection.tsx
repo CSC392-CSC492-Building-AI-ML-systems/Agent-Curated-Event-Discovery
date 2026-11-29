@@ -35,7 +35,7 @@ export default function ForYouSection({
   const { session, loading: checkingSession } = useAuth();
   const { preferences, loading, error, retry } = usePreferences();
   const token = session?.access_token;
-  const [recommended, setRecommended] = useState<EventideEvent[]>([]);
+  const [recommended, setRecommended] = useState<(EventideEvent)[]>([]);
   const [selected, setSelected] = useState<EventideEvent | null>(null);
   useEffect(() => {
     // No one logged in
@@ -52,11 +52,13 @@ export default function ForYouSection({
       .then((eventsRecommended) => {
         // load the recommended events
         const recommended = eventsRecommended.map(toEventideEvent);
-        const recommendedMerged: EventideEvent[] = []; //recommended events merged with events from the DiscoverPage.tsx
+        const recommendedMerged: (EventideEvent)[] = []; //recommended events merged with events from the DiscoverPage.tsx
         for (const event of recommended){
           const existingEvent = eventsDict?.get(event.id);
           
           if (existingEvent){
+            existingEvent.recommendedReason = event.recommendedReason
+            existingEvent.recommendedReasonDetail = event.recommendedReasonDetail
             recommendedMerged.push(existingEvent);
           }else{
             recommendedMerged.push(event);
@@ -89,6 +91,8 @@ export default function ForYouSection({
       onReject={onReject}
       isRecommended={true}
       redirect={true}
+      recommendedReason={event.recommendedReason ?? undefined}
+      recommendedReasonDetail={event.recommendedReasonDetail ?? undefined}
     />
   );
 

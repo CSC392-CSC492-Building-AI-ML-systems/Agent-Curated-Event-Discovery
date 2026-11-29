@@ -53,6 +53,8 @@ export interface EventideEvent {
   eighteenPlus: boolean;
   imageUrl?: string;
   saves: number;
+  recommendedReason?: string | null;
+  recommendedReasonDetail?: string | null;
 }
 
 export interface EventideFilters {

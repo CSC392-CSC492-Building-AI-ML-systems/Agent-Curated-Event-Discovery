@@ -44,6 +44,8 @@ export interface ApiEvent {
   organizer: ApiOrganizer | null;
   venue: ApiVenue;
   saves: number
+  reason?: string | null,
+  reason_detail?: string | null
   // The tag-events route does not currently eagerly load event tags.
 }
 

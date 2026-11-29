@@ -8,6 +8,49 @@ import { formatEventDate } from "../utils/eventDate";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 
+
+const formatRecommendedReason = (recommendedReason: string, recommendedReasonDetail: string | null) =>{
+  let recommendedExplanation = "";
+  if (recommendedReason == "tag"){
+    if (!recommendedReasonDetail || recommendedReasonDetail === ""){
+      recommendedExplanation = "Based on your interests"
+    }else{
+      recommendedExplanation = `Because you like #${recommendedReasonDetail}`
+    }
+  }else if (recommendedReason == "location"){
+    if (!recommendedReasonDetail || recommendedReasonDetail === ""){
+      recommendedExplanation = "At a good location for you"
+    }else{
+      recommendedExplanation = `For when you're in ${recommendedReasonDetail}`
+    }
+  }else if (recommendedReason == "budget"){
+    if (!recommendedReasonDetail || recommendedReasonDetail === ""){
+      recommendedExplanation = "Within your budget"
+    }else{
+      recommendedExplanation = "Within your budget"
+    }
+  }else if (recommendedReason == "pastevents"){
+    if (!recommendedReasonDetail || recommendedReasonDetail === ""){
+      recommendedExplanation = "Similar to past saved events"
+    } else {
+      recommendedExplanation = `Similar to ${recommendedReasonDetail}`
+    }
+  }else if (recommendedReason == "age"){
+    if (!recommendedReasonDetail || recommendedReasonDetail === ""){
+      recommendedExplanation = "Others your age liked"
+    }else{
+      recommendedExplanation = "Others your age liked"
+    } 
+  }else if (recommendedReason == "time"){
+    if (!recommendedReasonDetail || recommendedReasonDetail === ""){
+      recommendedExplanation = "At a good time for you"
+    } else{
+      recommendedExplanation = "At a good time for you"
+    }
+  }
+  return recommendedExplanation;
+}
+
 type Props = {
   event: EventideEvent;
   compact?: boolean;
@@ -18,6 +61,8 @@ type Props = {
   onReject?: (id: number) => void;
   isRecommended?: boolean;
   redirect: boolean;
+  recommendedReason?: string;
+  recommendedReasonDetail?: string;
 };
 
 export default function DiscoverEventCard({
@@ -29,6 +74,8 @@ export default function DiscoverEventCard({
   onReject,
   isRecommended,
   redirect,
+  recommendedReason,
+  recommendedReasonDetail
 }: Props) {
   const { logEventClick } = useAnalytics();
   const { session } = useAuth();
@@ -52,10 +99,12 @@ export default function DiscoverEventCard({
   };
   const price_not_found = event.price == null
   const free = event.price == 0
+  console.log(`reason: ${recommendedReason}`)
   return (
     <article
       className={`event-card ${compact ? "event-card-compact" : "event-card-large"}`}
-    >
+    > 
+    
       <button
         className="event-card-open"
         onClick={navigateToEvent}
@@ -67,6 +116,13 @@ export default function DiscoverEventCard({
           <span className="event-image-placeholder" aria-hidden="true">✦</span>
         ) : null}
         <div className="event-card-copy">
+          {recommendedReason && (
+            <div className="event-recommended-reason-container">
+              <span className="event-recommended-reason">
+                {formatRecommendedReason(recommendedReason, recommendedReasonDetail ?? null)}
+              </span>
+            </div>
+          )}
           {compact && (
             <span className="event-date">
               {formatEventDate(event.startDate, event.startTimeKnown)}
