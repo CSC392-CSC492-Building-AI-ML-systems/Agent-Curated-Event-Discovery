@@ -4,15 +4,16 @@ type Props = {
   options: readonly { value: string; label: string }[];
   selected: readonly string[];
   multiple?: boolean;
+  disabled?: boolean;
   layout?: "age" | "budget" | "interests";
   onChange: (value: string) => void;
 };
 
 export default function OnboardingOptions({
-  name, label, options, selected, multiple = false, layout = "age", onChange,
+  name, label, options, selected, multiple = false, disabled = false, layout = "age", onChange,
 }: Props) {
   return (
-    <fieldset className={`onboarding-options onboarding-options-${layout}`}>
+    <fieldset disabled={disabled} className={`onboarding-options onboarding-options-${layout}`}>
       <legend className="onboarding-visually-hidden">{label}</legend>
       {options.map(option => (
         <label className="onboarding-option" key={option.value}>

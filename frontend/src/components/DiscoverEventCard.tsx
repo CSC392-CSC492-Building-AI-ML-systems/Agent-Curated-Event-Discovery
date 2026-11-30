@@ -4,7 +4,7 @@ import type { EventideEvent } from "../interfaces/interfaces";
 import SaveIconFilled from '../assets/images/save-icon-filled.svg?react';
 import { useAnalytics } from "../hooks/useAnalytics";
 
-import { formatEventDate } from "../utils/eventDate";
+import { formatEventDate, formatRecommendationDate } from "../utils/eventDate";
 import { useAuth } from "../contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
 
@@ -52,6 +52,7 @@ export default function DiscoverEventCard({
   };
   const price_not_found = event.price == null
   const free = event.price == 0
+  const dateLabel = isRecommended ? formatRecommendationDate(event) : formatEventDate(event.startDate, event.startTimeKnown);
   return (
     <article
       className={`event-card ${compact ? "event-card-compact" : "event-card-large"}`}
@@ -69,7 +70,7 @@ export default function DiscoverEventCard({
         <div className="event-card-copy">
           {compact && (
             <span className="event-date">
-              {formatEventDate(event.startDate, event.startTimeKnown)}
+              {dateLabel}
             </span>
           )}
           {<h3>{event.title}</h3>}
@@ -100,7 +101,7 @@ export default function DiscoverEventCard({
               {price_not_found ? "Price unavailable" : free ? "Free" : `$${event.price}`}
             </span>
           </div>
-          <span>{formatEventDate(event.startDate, event.startTimeKnown)}</span>
+          <span>{dateLabel}</span>
           <span>{event.venue.name || "Location to be announced"}</span>
           <div className="event-tags row small-gap">
             {event.tags.map((tag) => (
@@ -125,10 +126,11 @@ export default function DiscoverEventCard({
         {onReject && (
           <button
             className="event-save event-reject"
+            title="Not interested"
             aria-label={`Not interested in ${event.title}`}
             onClick={() => onReject(event.id)}
           >
-            ✕
+            <span aria-hidden="true">✕</span>
           </button>
         )}
       </div>

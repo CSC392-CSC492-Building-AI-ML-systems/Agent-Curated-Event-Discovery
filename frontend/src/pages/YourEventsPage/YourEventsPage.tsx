@@ -29,7 +29,7 @@ events,
   route
 }: YourEventsPageProps) {
   
-  const {session} = useAuth();
+  const {session, loading: checkingSession} = useAuth();
   const accessToken = session?.access_token;
   const navigate = useNavigate();
   function routePage(route: string){
@@ -41,8 +41,8 @@ events,
   }
 
   useEffect(()=>{
-    if (!session || !session.access_token) {navigate("/login", { replace: true });}
-  }, [session])
+    if (!checkingSession && !accessToken) {navigate("/login", { replace: true });}
+  }, [checkingSession, accessToken, navigate])
 
   const location = useLocation();
   useEffect(() => {
@@ -59,7 +59,8 @@ events,
             <div className="discover-wrap">
               <Header savedCount={saved.length} />
               <main>
-                <p>Log in to view your events. <Link to="/login" state={{ returnTo: "/saves" }}>Log in</Link></p>
+                {checkingSession ? <p role="status">Loading your events…</p> :
+                  <p>Log in to view your events. <Link to="/login" state={{ returnTo: "/saves" }}>Log in</Link></p>}
               </main>
           </div>
         </div>

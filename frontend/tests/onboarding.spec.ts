@@ -27,6 +27,7 @@ async function mockBackend(page: Page) {
     profiles: new Map<string, Preferences>(),
     saves: [] as { userId: string; body: Omit<Preferences, "onboarding_completed"> }[],
     failSave: false, failTags: false, failRead: false,
+    saveGate: null as Promise<void> | null,
     tags: [{ id: 7, name: "Art" }, { id: 23, name: "Music" }],
   };
   await page.route("https://onboarding-test.supabase.co/auth/v1/**", async route => {
@@ -37,6 +38,8 @@ async function mockBackend(page: Page) {
   await page.route("**/test-api/**", async route => {
     const request = route.request();
     const url = new URL(request.url());
+    if (url.pathname === "/test-api/users/me/recommendation-refresh") return route.fulfill({ json: { status: "idle", requested_version: 0, completed_version: 0, error: null } });
+    if (url.pathname === "/test-api/users/me/recommended-events") return route.fulfill({ json: [] });
     if (url.pathname === "/test-api/users/me/profile") return route.fulfill({ json: {
       first_name: null, last_name: null, username: null, updated_at: null,
     } });
@@ -51,7 +54,8 @@ async function mockBackend(page: Page) {
       if (request.method() === "PUT") {
         state.saves.push({ userId, body: request.postDataJSON() });
         // Ensure success cannot be shown before the server confirms the write.
-        await new Promise(resolve => setTimeout(resolve, 150));
+        if (state.saveGate) await state.saveGate;
+        else await new Promise(resolve => setTimeout(resolve, 150));
         if (state.failSave) return route.fulfill({ status: 500, json: { detail: "Save failed. Please retry." } });
         const saved = { ...request.postDataJSON(), onboarding_completed: true };
         state.profiles.set(userId, saved);
@@ -86,21 +90,28 @@ test("real tag IDs and stable answers are saved, restored on reload, and editabl
   const server = await mockBackend(page);
   await signIn(context);
   await page.goto("/");
-  await page.getByRole("link", { name: "Start", exact: true }).click();
+  await expect(page).toHaveURL(/\/onboarding$/);
   await toInterests(page);
   await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
   await page.getByText("Art", { exact: true }).click();
   await page.getByText("Music", { exact: true }).click();
-  await page.clock.install();
-  await page.clock.pauseAt(new Date());
-  const savedResponse = page.waitForResponse(response => response.url().includes("/users/me/preferences") && response.request().method() === "PUT");
+  const tags = page.getByRole("group", { name: "Choose at least one interest", exact: true });
+  const tagsBeforeSaving = await tags.boundingBox();
+  let finishSave!: () => void;
+  server.saveGate = new Promise<void>(resolve => { finishSave = resolve; });
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Curating events for you" })).toBeVisible();
-  await savedResponse;
-  await page.clock.runFor(2999);
-  await expect(page.getByRole("heading", { name: "Curation complete!" })).toHaveCount(0);
-  await page.clock.runFor(1);
-  await expect(page.getByRole("heading", { name: "Curation complete!" })).toBeVisible();
+  await expect(page.getByText("Saving your preferences…", { exact: true })).toBeVisible();
+  const tagsWhileSaving = await tags.boundingBox();
+  expect(tagsBeforeSaving).not.toBeNull();
+  expect(tagsWhileSaving!.y).toBeCloseTo(tagsBeforeSaving!.y, 0);
+  expect(tagsWhileSaving!.height).toBeCloseTo(tagsBeforeSaving!.height, 0);
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+  await expect(page.getByRole("checkbox", { name: "Art", exact: true })).toBeDisabled();
+  await expect(page.getByRole("heading", { name: "Your events are waiting for you in Discover." })).toHaveCount(0);
+  finishSave();
+  await expect(page.getByRole("heading", { name: "Your events are waiting for you in Discover." })).toBeVisible();
+  await expect(page.getByText("Curating events for you")).toHaveCount(0);
+  await expect(page.getByText("Curation complete!")).toHaveCount(0);
   expect(server.saves).toEqual([{ userId: USER_A, body: { age_group: "30_39", budget: "under_25", interest_tag_ids: [7, 23] } }]);
   await page.getByRole("link", { name: "Explore", exact: true }).click();
   await expect(page.getByRole("link", { name: "Edit preferences" })).toBeVisible();
@@ -125,7 +136,7 @@ test("skipped answers submit null and Next preserves navigation", async ({ page,
   await page.getByRole("button", { name: "Skip", exact: true }).click();
   await page.getByText("Art", { exact: true }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Curation complete!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your events are waiting for you in Discover." })).toBeVisible();
   expect(server.saves[0].body).toEqual({ age_group: null, budget: null, interest_tag_ids: [7] });
 });
 
@@ -139,10 +150,10 @@ test("failed saves retain answers and retry only reports completion after succes
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("Save failed");
   await expect(page.getByRole("checkbox", { name: "Art", exact: true })).toBeChecked();
-  await expect(page.getByRole("heading", { name: "Curation complete!" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your events are waiting for you in Discover." })).toHaveCount(0);
   server.failSave = false;
   await page.getByRole("button", { name: "Retry saving" }).click();
-  await expect(page.getByRole("heading", { name: "Curation complete!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your events are waiting for you in Discover." })).toBeVisible();
   expect(server.saves).toHaveLength(2);
   expect(server.saves[1].body).toEqual(server.saves[0].body);
 });
@@ -160,11 +171,18 @@ test("logout and a second login do not expose the first account's preferences", 
   await page.getByRole("textbox", { name: "Email address" }).fill("b@example.com");
   await page.getByLabel("Password", { exact: true }).fill("test-password");
   await page.getByRole("button", { name: /log in/i }).click();
-  await expect(page.getByRole("link", { name: "Start", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByRole("radio", { name: "80+", exact: true })).not.toBeChecked();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await page.getByRole("button", { name: "Skip", exact: true }).click();
+  await expect(page.getByRole("checkbox", { name: "Art", exact: true })).not.toBeChecked();
+  await page.getByText("Art", { exact: true }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("link", { name: "Explore", exact: true }).click();
   await page.getByRole("link", { name: "Profile", exact: true }).click();
   await expect(page.locator("main")).toContainText("b@example.com");
   await expect(page.locator("main")).not.toContainText("80+");
-  await expect(page.getByRole("link", { name: "Complete onboarding" })).toBeVisible();
+  expect(server.saves.at(-1)).toEqual({ userId: USER_B, body: { age_group: null, budget: null, interest_tag_ids: [7] } });
 });
 
 test("tag failure supports retry and newly available database tags appear", async ({ page, context }) => {
@@ -189,7 +207,8 @@ test("preference-read errors show retry rather than an incomplete-onboarding pro
   await expect(page.getByRole("link", { name: "Start", exact: true })).toHaveCount(0);
   server.failRead = false;
   await page.getByRole("button", { name: "Retry", exact: true }).click();
-  await expect(page.getByRole("link", { name: "Start", exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await expect(page.getByRole("heading", { name: "What is your age group?" })).toBeVisible();
 });
 
 test("profile panel keeps its dimensions while preferences load", async ({ page, context }) => {

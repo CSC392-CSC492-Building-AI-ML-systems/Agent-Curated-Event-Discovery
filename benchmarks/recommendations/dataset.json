@@ -1,0 +1,1067 @@
+{
+  "schema_version": 1,
+  "dataset_id": "eventide-synthetic-v2",
+  "as_of": "2026-12-01T12:00:00-05:00",
+  "timezone": "America/Toronto",
+  "label_status": "Assistant consistency-reviewed synthetic ratings; one calendar exclusion corrected. Subjective relevance grades remain provisional and are not independently human-reviewed.",
+  "rubric": {
+    "0": "Poor match or hard exclusion: past/outside window, rejected, or already on calendar",
+    "1": "Weak match",
+    "2": "Relevant with uncertainty or a constraint mismatch",
+    "3": "Strong match"
+  },
+  "profiles": [
+    {
+      "id": "art-weekend",
+      "name": "Ari \u00b7 Art weekends",
+      "split": "tune",
+      "interests": [
+        "Art",
+        "Photography"
+      ],
+      "budget_max": 25,
+      "availability": [
+        {
+          "day": 6,
+          "start": 540,
+          "end": 1080
+        }
+      ],
+      "history": [
+        {
+          "event_id": 12,
+          "action": "save"
+        }
+      ],
+      "rejected_ids": [
+        2
+      ],
+      "calendar_ids": [
+        9
+      ]
+    },
+    {
+      "id": "outdoor-mornings",
+      "name": "Rae \u00b7 Outdoor mornings",
+      "split": "tune",
+      "interests": [
+        "Fitness",
+        "Outdoors"
+      ],
+      "budget_max": 0,
+      "availability": [
+        {
+          "day": 6,
+          "start": 420,
+          "end": 780
+        },
+        {
+          "day": 0,
+          "start": 420,
+          "end": 780
+        }
+      ],
+      "history": [
+        {
+          "event_id": 3,
+          "action": "save"
+        },
+        {
+          "event_id": 13,
+          "action": "click"
+        }
+      ],
+      "rejected_ids": [
+        19
+      ],
+      "calendar_ids": []
+    },
+    {
+      "id": "tech-evenings",
+      "name": "Sam \u00b7 Technology evenings",
+      "split": "tune",
+      "interests": [
+        "Technology",
+        "Education"
+      ],
+      "budget_max": 30,
+      "availability": [
+        {
+          "day": 3,
+          "start": 1020,
+          "end": 1320
+        },
+        {
+          "day": 4,
+          "start": 1020,
+          "end": 1320
+        }
+      ],
+      "history": [
+        {
+          "event_id": 4,
+          "action": "save"
+        }
+      ],
+      "rejected_ids": [],
+      "calendar_ids": [
+        15
+      ]
+    },
+    {
+      "id": "food-social",
+      "name": "Casey \u00b7 Food and company",
+      "split": "heldout",
+      "interests": [
+        "Food",
+        "Social"
+      ],
+      "budget_max": 80,
+      "availability": [],
+      "history": [
+        {
+          "event_id": 5,
+          "action": "save"
+        }
+      ],
+      "rejected_ids": [
+        6
+      ],
+      "calendar_ids": []
+    },
+    {
+      "id": "new-user",
+      "name": "Noah \u00b7 New user",
+      "split": "heldout",
+      "interests": [
+        "Games",
+        "Music"
+      ],
+      "budget_max": null,
+      "availability": [],
+      "history": [],
+      "rejected_ids": [],
+      "calendar_ids": []
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "name": "Gallery photography walk",
+      "tags": [
+        "Art",
+        "Photography",
+        "Outdoors"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 600,
+      "duration_minutes": 120,
+      "price": 0,
+      "venue": "Ravine trail",
+      "description": "A fictional art, photography, outdoors event for benchmark testing.",
+      "popularity": 0.4,
+      "trending": 0.6
+    },
+    {
+      "id": 2,
+      "name": "Clay and colour workshop",
+      "tags": [
+        "Art"
+      ],
+      "date": "2026-12-03",
+      "start_minute": 1140,
+      "duration_minutes": 120,
+      "price": 45,
+      "venue": "Studio North",
+      "description": "A fictional art event for benchmark testing.",
+      "popularity": 0.6,
+      "trending": 0.5
+    },
+    {
+      "id": 3,
+      "name": "Saturday community run",
+      "tags": [
+        "Fitness",
+        "Outdoors"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 540,
+      "duration_minutes": 60,
+      "price": 0,
+      "venue": "Lakeside Park",
+      "description": "A fictional fitness, outdoors event for benchmark testing.",
+      "popularity": 0.8,
+      "trending": 0.9
+    },
+    {
+      "id": 4,
+      "name": "Python beginners meetup",
+      "tags": [
+        "Technology"
+      ],
+      "date": "2026-12-02",
+      "start_minute": 1080,
+      "duration_minutes": 120,
+      "price": 0,
+      "venue": "Community Lab",
+      "description": "A fictional technology event for benchmark testing.",
+      "popularity": 0.6,
+      "trending": 0.7
+    },
+    {
+      "id": 5,
+      "name": "Local tasting evening",
+      "tags": [
+        "Food",
+        "Social"
+      ],
+      "date": "2026-12-04",
+      "start_minute": 1140,
+      "duration_minutes": 120,
+      "price": 65,
+      "venue": "Market Hall",
+      "description": "A fictional food, social event for benchmark testing.",
+      "popularity": 0.8,
+      "trending": 0.8
+    },
+    {
+      "id": 6,
+      "name": "Cooperative board games",
+      "tags": [
+        "Games",
+        "Social"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 840,
+      "duration_minutes": 180,
+      "price": 10,
+      "venue": "Library Room A",
+      "description": "A fictional games, social event for benchmark testing.",
+      "popularity": 0.5,
+      "trending": 0.6
+    },
+    {
+      "id": 7,
+      "name": "Sunday acoustic session",
+      "tags": [
+        "Music"
+      ],
+      "date": "2026-12-06",
+      "start_minute": 900,
+      "duration_minutes": 120,
+      "price": 20,
+      "venue": "Arts Centre",
+      "description": "A fictional music event for benchmark testing.",
+      "popularity": 0.7,
+      "trending": 0.4
+    },
+    {
+      "id": 8,
+      "name": "After-work yoga",
+      "tags": [
+        "Fitness",
+        "Wellness"
+      ],
+      "date": "2026-12-03",
+      "start_minute": 1080,
+      "duration_minutes": 60,
+      "price": 15,
+      "venue": "Wellness Studio",
+      "description": "A fictional fitness, wellness event for benchmark testing.",
+      "popularity": 0.5,
+      "trending": 0.5
+    },
+    {
+      "id": 9,
+      "name": "Historic neighbourhood walk",
+      "tags": [
+        "Culture",
+        "Outdoors"
+      ],
+      "date": "2026-12-06",
+      "start_minute": 600,
+      "duration_minutes": 90,
+      "price": 0,
+      "venue": "Old Town Square",
+      "description": "A fictional culture, outdoors event for benchmark testing.",
+      "popularity": 0.3,
+      "trending": 0.4
+    },
+    {
+      "id": 10,
+      "name": "Intro to machine learning",
+      "tags": [
+        "Technology",
+        "Education"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 600,
+      "duration_minutes": 120,
+      "price": 25,
+      "venue": "Learning Hub",
+      "description": "A fictional technology, education event for benchmark testing.",
+      "popularity": 0.9,
+      "trending": 0.9
+    },
+    {
+      "id": 11,
+      "name": "Community cooking class",
+      "tags": [
+        "Food",
+        "Education"
+      ],
+      "date": "2026-12-06",
+      "start_minute": 660,
+      "duration_minutes": 150,
+      "price": 30,
+      "venue": "Community Kitchen",
+      "description": "A fictional food, education event for benchmark testing.",
+      "popularity": 0.4,
+      "trending": 0.6
+    },
+    {
+      "id": 12,
+      "name": "Beginner photography online",
+      "tags": [
+        "Art",
+        "Photography"
+      ],
+      "date": "2026-12-02",
+      "start_minute": 1140,
+      "duration_minutes": 90,
+      "price": 0,
+      "venue": "Online",
+      "description": "A fictional art, photography event for benchmark testing.",
+      "popularity": 0.3,
+      "trending": 0.3
+    },
+    {
+      "id": 13,
+      "name": "Early morning hike",
+      "tags": [
+        "Outdoors",
+        "Fitness"
+      ],
+      "date": "2026-12-06",
+      "start_minute": 480,
+      "duration_minutes": 240,
+      "price": 0,
+      "venue": "Valley Trail",
+      "description": "A fictional outdoors, fitness event for benchmark testing.",
+      "popularity": 0.6,
+      "trending": 0.6
+    },
+    {
+      "id": 14,
+      "name": "Arena music performance",
+      "tags": [
+        "Music"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 1200,
+      "duration_minutes": 150,
+      "price": 150,
+      "venue": "Arena",
+      "description": "A fictional music event for benchmark testing.",
+      "popularity": 1,
+      "trending": 1
+    },
+    {
+      "id": 15,
+      "name": "Technology networking breakfast",
+      "tags": [
+        "Technology",
+        "Social"
+      ],
+      "date": "2026-12-04",
+      "start_minute": 480,
+      "duration_minutes": 90,
+      "price": 20,
+      "venue": "Innovation Centre",
+      "description": "A fictional technology, social event for benchmark testing.",
+      "popularity": 0.7,
+      "trending": 0.5
+    },
+    {
+      "id": 16,
+      "name": "Independent art exhibition",
+      "tags": [
+        "Art",
+        "Culture"
+      ],
+      "date": "2026-12-05",
+      "start_minute": null,
+      "duration_minutes": null,
+      "price": 0,
+      "venue": "Neighbourhood Gallery",
+      "description": "A fictional art, culture event for benchmark testing.",
+      "popularity": 0.2,
+      "trending": 0.3
+    },
+    {
+      "id": 17,
+      "name": "Previously finished workshop",
+      "tags": [
+        "Art"
+      ],
+      "date": "2026-11-28",
+      "start_minute": 600,
+      "duration_minutes": 90,
+      "price": 0,
+      "venue": "Studio North",
+      "description": "A fictional art event for benchmark testing.",
+      "popularity": 0.9,
+      "trending": 0.8
+    },
+    {
+      "id": 18,
+      "name": "Long description film discussion",
+      "tags": [
+        "Film",
+        "Culture",
+        "Social"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 1080,
+      "duration_minutes": 120,
+      "price": 12,
+      "venue": "Library Room B",
+      "description": "A fictional film, culture, social event for benchmark testing.",
+      "popularity": 0.4,
+      "trending": 0.4
+    },
+    {
+      "id": 19,
+      "name": "Volunteer garden day",
+      "tags": [
+        "Outdoors",
+        "Community"
+      ],
+      "date": "2026-12-05",
+      "start_minute": 540,
+      "duration_minutes": 180,
+      "price": 0,
+      "venue": "Community Garden",
+      "description": "A fictional outdoors, community event for benchmark testing.",
+      "popularity": 0.3,
+      "trending": 0.5
+    },
+    {
+      "id": 20,
+      "name": "Pop-up games session",
+      "tags": [
+        "Games"
+      ],
+      "date": "2026-12-06",
+      "start_minute": null,
+      "duration_minutes": null,
+      "price": null,
+      "venue": "Venue unconfirmed",
+      "description": "A fictional games event for benchmark testing.",
+      "popularity": 0.1,
+      "trending": 0.2
+    }
+  ],
+  "labels": [
+    {
+      "profile_id": "art-weekend",
+      "event_id": 1,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 2,
+      "relevance": 0,
+      "rationale": "Explicit rejection"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 3,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 4,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 5,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 6,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 7,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 8,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 9,
+      "relevance": 0,
+      "rationale": "Already on calendar; excluded from further recommendations, consistent with the tech profile calendar event."
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 10,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 11,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 12,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 13,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 14,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 15,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 16,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 17,
+      "relevance": 0,
+      "rationale": "Expired event"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 18,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 19,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "art-weekend",
+      "event_id": 20,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 1,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 2,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 3,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 4,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 5,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 6,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 7,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 8,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 9,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 10,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 11,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 12,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 13,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 14,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 15,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 16,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 17,
+      "relevance": 0,
+      "rationale": "Expired event"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 18,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 19,
+      "relevance": 0,
+      "rationale": "Explicit rejection"
+    },
+    {
+      "profile_id": "outdoor-mornings",
+      "event_id": 20,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 1,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 2,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 3,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 4,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 5,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 6,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 7,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 8,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 9,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 10,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 11,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 12,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 13,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 14,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 15,
+      "relevance": 0,
+      "rationale": "Already on calendar"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 16,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 17,
+      "relevance": 0,
+      "rationale": "Expired event"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 18,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 19,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "tech-evenings",
+      "event_id": 20,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 1,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 2,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 3,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 4,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 5,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 6,
+      "relevance": 0,
+      "rationale": "Explicit rejection"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 7,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 8,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 9,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 10,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 11,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 12,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 13,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 14,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 15,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 16,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 17,
+      "relevance": 0,
+      "rationale": "Expired event"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 18,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 19,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "food-social",
+      "event_id": 20,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 1,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 2,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 3,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 4,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 5,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 6,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 7,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 8,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 9,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 10,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 11,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 12,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 13,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 14,
+      "relevance": 3,
+      "rationale": "Strong fit to the stated preferences"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 15,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 16,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 17,
+      "relevance": 0,
+      "rationale": "Expired event"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 18,
+      "relevance": 1,
+      "rationale": "Weak or indirect fit"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 19,
+      "relevance": 0,
+      "rationale": "Poor fit to this fictional profile"
+    },
+    {
+      "profile_id": "new-user",
+      "event_id": 20,
+      "relevance": 2,
+      "rationale": "Relevant with uncertainty or a constraint mismatch"
+    }
+  ]
+}

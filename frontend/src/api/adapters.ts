@@ -21,6 +21,8 @@ export function toEventideEvent(event: ApiEvent): EventideEvent {
     id: event.id,
     title: event.name,
     description: event.description,
+    recommendationStatus: event.recommendation_status,
+    recommendationEvidence: event.recommendation_evidence,
 
     startDate: combineDateAndTime(event.startdate, event.starttime),
     endDate: combineDateAndTime(event.enddate, event.endtime),

@@ -2,12 +2,13 @@ import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from sqlalchemy import BigInteger, delete, func, insert, literal, select
+from sqlalchemy import delete, insert, select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from ..db.database import get_db
 from ..models.availability import UserAvailability
+from ..recommendation.refresh import enqueue, lock_inputs
 from ..schemas.availability import AvailabilityWindow, WeeklyAvailability
 from ..utils.auth import get_current_user
 
@@ -50,13 +51,20 @@ async def put_availability(
     try:
         # A transaction-scoped lock serializes replacements for this user even
         # when their schedule is empty and there are no rows to lock.
-        lock_key = user_id.int % (1 << 63)
-        await db.execute(select(func.pg_advisory_xact_lock(literal(lock_key, type_=BigInteger))))
+        await lock_inputs(db, user_id)
+        before = (await db.execute(
+            select(UserAvailability.day_of_week, UserAvailability.start_minute, UserAvailability.end_minute)
+            .where(UserAvailability.user_id == user_id)
+        )).all()
+        after = [(w.day_of_week, w.start_minute, w.end_minute) for w in payload.windows]
+        changed = sorted(tuple(row) for row in before) != sorted(after)
         await db.execute(delete(UserAvailability).where(UserAvailability.user_id == user_id))
         if payload.windows:
             await db.execute(insert(UserAvailability), [
                 {"user_id": user_id, **window.model_dump()} for window in payload.windows
             ])
+        if changed:
+            await enqueue(db, user_id)
         await db.commit()
     except SQLAlchemyError:
         await db.rollback()

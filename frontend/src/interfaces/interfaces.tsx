@@ -1,3 +1,5 @@
+import type { RecommendationEvidence } from "./recommendationEvidence";
+
 export interface EventideTag {
   id: number;
   name: string;
@@ -29,6 +31,8 @@ export interface EventideVenue {
 }
 
 export interface EventideEvent {
+  recommendationEvidence?: RecommendationEvidence | null;
+  recommendationStatus?: "upcoming" | "ongoing";
   key: number;
   id: number;
   title: string;

@@ -124,6 +124,7 @@ export async function setupScheduling(page: Page, context: BrowserContext, optio
   await page.route("**/test-api/**", async route => {
     const request = route.request();
     const path = new URL(request.url()).pathname.replace("/test-api", "");
+    if (path === "/users/me/recommendation-refresh") return route.fulfill({ json: { status: "idle", requested_version: 0, completed_version: 0, error: null } });
     if (path === "/users/me/account/security") {
       return route.fulfill({ json: { has_password: state.hasPassword } });
     }
@@ -228,7 +229,9 @@ export async function setupScheduling(page: Page, context: BrowserContext, optio
         age_group: null,
         budget: null,
         interest_tag_ids: [],
-        onboarding_completed: false,
+        // Scheduling tests represent an established account, so the app's
+        // onboarding guard must not redirect away from the feature under test.
+        onboarding_completed: true,
       } });
     }
     if (path === "/users/me/save") {

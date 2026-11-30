@@ -4,9 +4,8 @@ import { Header } from "../../components/NavBar";
 import type { EventideEvent } from "../../interfaces/interfaces";
 import useEvent from "../../hooks/useEvent";
 import "./EventPage.css";
-import { rejectRecommendedEvent } from "../../api/recommendedEvents";
-import { useState, useEffect } from "react";
-import { useAuth } from "../../contexts/AuthContext";
+import useRecommendationFeedback from "../../hooks/useRecommendationFeedback";
+import RecommendationFeedback from "../../components/RecommendationFeedback";
 import SaveIconFilled from '../../assets/images/save-icon-filled.svg?react';
  
 type Props = {
@@ -57,43 +56,9 @@ export default function EventPage({ saved, onSave }: Props) {
   const isRecommended = location.state?.isRecommended === true;
   const navigate = useNavigate();
   const origin = location.state?.origin;
-  const { session, loading: checkingSession } = useAuth();
-  const [isRejected, setIsRejected] = useState(false);
-  const [isRejecting, setIsRejecting] = useState(false);
-  const [rejectNotification, setRejectNotification] = useState("");
-
-  const token = session?.access_token;
-
+  const feedback = useRecommendationFeedback();
+  const entry = feedback.entries[id];
   const { event, loading, error } = useEvent(id);
-
-  async function onReject(id: number) {
-  if (!token || isRejected || isRejecting) return;
-
-  setIsRejecting(true);
-  setRejectNotification("");
-
-   if (!token) return;
-   try {
-    void rejectRecommendedEvent(id, token).catch(() => {});
-    setIsRejected(true);
-    setRejectNotification("Event successfully rejected");
-  } catch (error) {
-    console.error("Failed to reject event:", error);
-    setRejectNotification("Failed to reject event. Please try again.");
-  } finally {
-    setIsRejecting(false);
-  }
-}
-
-useEffect(() => {
-  if (!rejectNotification) return;
-
-  const timer = setTimeout(() => {
-    setRejectNotification("");
-  }, 3000);
-
-  return () => clearTimeout(timer);
-}, [rejectNotification]);
 
   function handleBack() {
     if (origin?.path) {
@@ -226,34 +191,15 @@ useEffect(() => {
                       {saved.includes(event.id)? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="white" stroke="#f6545c" className="icon"/>}
                       {saved.includes(event.id) ? "Saved" : "Save event"}
                     </button>
-                    {isRecommended && (
-  <>
-    <button
-      type="button"
-      className="event-page-save event-page-reject"
-      aria-label={`Not interested in ${event.title}`}
-      onClick={() => onReject(event.id)}
-      disabled={isRejected || isRejecting}
-    >
-      {isRejecting
-        ? "Rejecting..."
-        : isRejected
-          ? "✓ Event rejected"
-          : "✕ Reject event"}
-    </button>
-
-    {rejectNotification && (
-      <div
-        className={`event-page-notification ${
-          isRejected ? "success" : "error"
-        }`}
-        role="status"
-      >
-        {rejectNotification}
-      </div>
-    )}
-  </>
-)}
+                    {isRecommended && (entry ?
+                      <RecommendationFeedback title={event.title} entry={entry}
+                        onUndo={() => { void feedback.undo(id); }}
+                        onReason={reason => { void feedback.setReason(id, reason); }} /> :
+                      <button type="button" className="event-page-save event-page-reject"
+                        onClick={() => { void feedback.reject(id); }}>
+                        <span aria-hidden="true">✕</span> Not interested
+                      </button>)}
+                    {feedback.error && <p role="alert" className="recommendation-feedback-error">{feedback.error}</p>}
 
                     {event.link && (
                       <a

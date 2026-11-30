@@ -2,7 +2,7 @@ import logging
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy import func, delete, select, update
+from sqlalchemy import delete, func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -10,14 +10,17 @@ from sqlalchemy.orm import selectinload
 
 from ..db.database import get_db
 from ..models.event import Event, Tag, Venue
-
 from ..models.preferences import UserPreferences, UserPreferenceTag
-from ..models.user_actions import EventSaved
 from ..models.recommendations import UserRecommendedEvent
+from ..models.rejections import EventRejection
+from ..models.user_actions import EventSaved
+from ..recommendation.refresh import enqueue, lock_inputs
 from ..schemas.preferences import PreferencesResponse, PreferencesUpdate
-from ..schemas.user_actions import SaveUpdate, SaveResponse
+from ..schemas.user_actions import SaveResponse, SaveUpdate
 from ..utils.auth import get_current_user
 from ..utils.constructors import build_event
+from ..utils.event_timing import ELIGIBLE_STATUSES, recommendation_timing, toronto_now
+from ..utils.recommendation_eligibility import not_in_calendar
 
 router = APIRouter(prefix="/users", tags=["Users"])
 logger = logging.getLogger(__name__)
@@ -75,6 +78,19 @@ async def put_preferences(
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown interest tag IDs: {unknown}")
         
+        await lock_inputs(db, user_id)
+        before = (await db.execute(
+            select(UserPreferences.age_group, UserPreferences.budget, UserPreferences.onboarding_completed)
+            .where(UserPreferences.user_id == user_id)
+        )).first()
+        previous_tags = (await db.execute(
+            select(UserPreferenceTag.tag_id).where(UserPreferenceTag.user_id == user_id)
+        )).scalars().all()
+        changed = (
+            before is None
+            or tuple(before) != (payload.age_group, payload.budget, True)
+            or set(previous_tags) != set(payload.interest_tag_ids)
+        )
         values = {
             "age_group": payload.age_group,
             "budget": payload.budget,
@@ -89,6 +105,8 @@ async def put_preferences(
         await db.execute(insert(UserPreferenceTag).values([
             {"user_id": user_id, "tag_id": tag_id} for tag_id in payload.interest_tag_ids
         ]))
+        if changed:
+            await enqueue(db, user_id)
         await db.commit()
     except HTTPException:
         await db.rollback()
@@ -109,43 +127,46 @@ async def get_recommended_events(
     user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    owner = UUID(user["sub"])
     rec_events = await db.execute(
-        select(Event, func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"))
+        select(
+            Event,
+            func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"),
+            UserRecommendedEvent.evidence,
+        )
         .join(Event.venue_obj)
         .join(UserRecommendedEvent, UserRecommendedEvent.event_id == Event.id)
-        .options(selectinload(Event.tags), selectinload(Event.organizer_obj), selectinload(Event.venue_obj))
-        .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.rejected.is_(False))
-        .order_by(Event.id)
+        .options(
+            selectinload(Event.tags),
+            selectinload(Event.organizer_obj),
+            selectinload(Event.venue_obj),
+        )
+        .where(
+            UserRecommendedEvent.user_id == owner,
+            UserRecommendedEvent.rejected.is_(False),
+            not_in_calendar(owner, Event.id),
+            ~select(EventRejection.event_id)
+            .where(
+                EventRejection.user_id == owner, EventRejection.event_id == Event.id
+            )
+            .exists(),
+        )
+        .order_by(UserRecommendedEvent.rank_position.asc().nulls_last(), Event.id)
     )
 
-    return [build_event(event, coordinates_geojson) for event, coordinates_geojson in rec_events.all()]
-
-
-@router.put("/me/recommended-events/{event_id}/rejected")
-async def reject_recommended_event(
-    event_id: int,
-    user: dict = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-        result = await db.execute(
-            update(UserRecommendedEvent)
-            .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.event_id == event_id)
-            .values(rejected=True)
-        )
-
-        if result.rowcount == 0:  # Only an event recommended to the user can be rejected
-            raise HTTPException(status_code=404, detail="Event was not recommended to this user")
-        await db.commit()
-    except HTTPException:
-        await db.rollback()
-        raise
-    except SQLAlchemyError:
-        await db.rollback()
-        logger.error("Recommended event rejection failed")
-        raise HTTPException(status_code=500, detail="Unable to reject event; please retry") from None
-
-    return {"event_id": event_id, "rejected": True}
+    current = toronto_now()
+    results = []
+    for event, coordinates_geojson, evidence in rec_events.all():
+        status = recommendation_timing(event, current)
+        if status in ELIGIBLE_STATUSES:
+            results.append(
+                {
+                    **build_event(event, coordinates_geojson),
+                    "recommendation_status": status,
+                    "recommendation_evidence": evidence,
+                }
+            )
+    return results
 
 
 # USER SAVES

@@ -1,3 +1,5 @@
+import type { RecommendationEvidence } from "../interfaces/recommendationEvidence";
+
 // Backend response fields; intentionally separate from the UI's EventideEvent.
 export interface ApiTag {
   id: number;
@@ -30,6 +32,8 @@ export interface ApiOrganizer {
 }
 
 export interface ApiEvent {
+  recommendation_evidence?: RecommendationEvidence | null;
+  recommendation_status?: "upcoming" | "ongoing";
   id: number;
   name: string;
   description: string;

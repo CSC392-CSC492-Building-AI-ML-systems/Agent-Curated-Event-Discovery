@@ -22,6 +22,7 @@ with patch.dict(os.environ, {
     from api.db.database import get_db
     from api.models.event import Base
     from api.models.availability import UserAvailability
+    from api.models.recommendation_refresh import RecommendationRefresh
     from api.utils import auth
 
 PATH = "/users/me/availability"
@@ -44,7 +45,7 @@ class AvailabilityTests(unittest.TestCase):
             # tests verify the lock precedes writes, not PostgreSQL concurrency.
             connection.create_function("pg_advisory_xact_lock", 1, lambda key: self.lock_keys.append(key))
 
-        Base.metadata.create_all(self.engine, tables=[UserAvailability.__table__])
+        Base.metadata.create_all(self.engine, tables=[UserAvailability.__table__, RecommendationRefresh.__table__])
         self.user_id = str(uuid4())
         self.key = ec.generate_private_key(ec.SECP256R1())
         self.issuer = patch.object(auth, "ISSUER", ISSUER)
@@ -130,7 +131,7 @@ class AvailabilityTests(unittest.TestCase):
         self.assertEqual(len(set(self.lock_keys)), 1)
         writes = [index for index, sql in enumerate(self.statements) if sql.startswith("DELETE")]
         for index in writes:
-            self.assertIn("pg_advisory_xact_lock", self.statements[index - 1])
+            self.assertIn("pg_advisory_xact_lock", self.statements[index - 2])
 
     def test_accounts_are_isolated_including_empty_replacement(self):
         other = str(uuid4())

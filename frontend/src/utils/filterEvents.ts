@@ -5,12 +5,13 @@ export default function filterEvents(
   events: EventideEvent[],
   browse: BrowseState,
   now = Date.now(),
+  { preserveOrder = false, includeOngoing = false }: { preserveOrder?: boolean; includeOngoing?: boolean } = {},
 ): EventideEvent[] {
   const { search, range, sort, tags, price, eighteenPlus } = browse;
   const query = search.trim().toLowerCase();
   const today = eventDayKey(new Date(now).toISOString());
 
-  return events
+  const filtered = events
     .filter((event) => {
       const date = event.startDate ? Date.parse(event.startDate) : null;
 
@@ -19,6 +20,12 @@ export default function filterEvents(
         event.startDate &&
         eventDayKey(event.startDate) === today;
 
+      const ongoing = includeOngoing && event.recommendationStatus === "ongoing" &&
+        date !== null && date <= now && !!event.endDate &&
+        (event.endTimeKnown === false
+          ? eventDayKey(event.endDate) >= today
+          : Date.parse(event.endDate) > now);
+
       const matchesDate =
         range === "all-dates" ||
         date === null ||
@@ -26,7 +33,7 @@ export default function filterEvents(
           !Number.isNaN(date) &&
           date >= now &&
           (range === "all" || date <= now + Number(range) * 86_400_000)) ||
-        isTodayWithoutTime;
+        isTodayWithoutTime || ongoing;
 
       const searchableText = [
         event.title,
@@ -49,8 +56,10 @@ export default function filterEvents(
       const matchesPrice = event.price == null || price[0] <= event.price && event.price <= price[1]
       const matchesEighteenPlus = eighteenPlus == true || !event.eighteenPlus
       return matchesDate && matchesSearch && matchesTags && matchesPrice && matchesEighteenPlus;
-    })
-    .sort((a, b) =>
+    });
+
+  // Personalized results arrive in rank order; browsing filters must not replace it.
+  return preserveOrder ? filtered : filtered.sort((a, b) =>
       sort === "title"
         ? a.title.localeCompare(b.title)
         : (Date.parse(a.startDate || "") || 0) -

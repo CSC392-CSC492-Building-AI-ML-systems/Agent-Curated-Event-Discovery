@@ -14,7 +14,7 @@ import { defineConfig, devices } from '@playwright/test';
 export default defineConfig({
   testDir: './tests',
   // Isolated suites use their dedicated onboarding/scheduling configurations.
-  testIgnore: ['profile.spec.ts', 'availability.spec.ts', 'availabilityContract.spec.ts', 'onboarding.spec.ts', 'scheduling.spec.ts', 'calendarExport.spec.ts', 'eventConflicts.spec.ts', 'calendarSubscription.spec.ts'],
+  testIgnore: ['profile.spec.ts', 'availability.spec.ts', 'availabilityContract.spec.ts', 'onboarding.spec.ts', 'scheduling.spec.ts', 'calendarExport.spec.ts', 'eventConflicts.spec.ts', 'calendarSubscription.spec.ts', 'recommendationOrder.spec.ts', 'rejectionFeedback.spec.ts'],
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */

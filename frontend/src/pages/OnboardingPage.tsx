@@ -15,31 +15,13 @@ import "./SignupPage/SignupPage.css";
 import "./OnboardingPage.css";
 
 const STEPS = ["age", "budget", "interests"] as const;
-const MINIMUM_CURATION_MS = 3000;
-
-function waitForCuration(milliseconds: number, signal: AbortSignal): Promise<void> {
-  signal.throwIfAborted();
-  if (milliseconds <= 0) return Promise.resolve();
-  return new Promise((resolve, reject) => {
-    const cancel = () => {
-      window.clearTimeout(timer);
-      reject(signal.reason);
-    };
-    const timer = window.setTimeout(() => {
-      signal.removeEventListener("abort", cancel);
-      resolve();
-    }, milliseconds);
-    signal.addEventListener("abort", cancel, { once: true });
-  });
-}
-type Step = "welcome" | typeof STEPS[number] | "saving" | "complete";
+type Step = "welcome" | typeof STEPS[number] | "complete";
 const TITLES: Record<Step, string> = {
   welcome: "Let’s get started on finding events that match you.",
   age: "What is your age group?",
   budget: "How much do you usually spend per event?",
   interests: "What are you interested in?",
-  saving: "Curating events for you",
-  complete: "Curation complete!",
+  complete: "Your events are waiting for you in Discover.",
 };
 
 function OnboardingShell({ children }: { children: ReactNode }) {
@@ -82,6 +64,7 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   const [budget, setBudget] = useState<Budget | null>(initial.budget);
   const [interests, setInterests] = useState<number[]>(initial.interest_tag_ids);
   const [furthestStep, setFurthestStep] = useState(initial.onboarding_completed ? 2 : 0);
+  const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -90,7 +73,7 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   const revisiting = stepIndex >= 0 && stepIndex < furthestStep;
   const availableInterests = interests.filter(id => catalogue.tags.some(tag => tag.id === id));
   const hasAnswer = step === "age" ? !!ageGroup : step === "budget" ? !!budget : availableInterests.length > 0;
-  const canContinue = (hasAnswer || (revisiting && step !== "interests")) &&
+  const canContinue = !saving && (hasAnswer || (revisiting && step !== "interests")) &&
     (step !== "interests" || (!catalogue.loading && !catalogue.error));
 
   useEffect(() => {
@@ -104,11 +87,10 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   async function submit() {
     if (saveRequest.current || !canContinue) return;
     const controller = new AbortController();
-    const startedAt = performance.now();
     saveRequest.current = controller;
     setSaveError(null);
     setSessionExpired(false);
-    setStep("saving");
+    setSaving(true);
     try {
       const { data, error } = await createClient().auth.getSession();
       if (controller.signal.aborted) return;
@@ -117,7 +99,6 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
       if (controller.signal.aborted) return;
       if (!preferences.onboarding_completed) throw new Error("Your preferences were not confirmed. Please retry.");
       onSaved(preferences, userId);
-      await waitForCuration(MINIMUM_CURATION_MS - (performance.now() - startedAt), controller.signal);
       if (controller.signal.aborted) return;
       setStep("complete");
     } catch (error) {
@@ -126,7 +107,12 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
         setSaveError(error instanceof Error ? error.message : "Unable to save preferences. Please retry.");
         setStep("interests");
       }
-    } finally { if (saveRequest.current === controller) saveRequest.current = null; }
+    } finally {
+      if (saveRequest.current === controller) {
+        saveRequest.current = null;
+        if (!controller.signal.aborted) setSaving(false);
+      }
+    }
   }
 
   function next() {
@@ -157,21 +143,17 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   }
 
   return (
-        <section className="onboarding-panel" aria-labelledby={`onboarding-${step}`}>
+        <section className="onboarding-panel" aria-labelledby={`onboarding-${step}`} aria-busy={saving}>
           {step === "welcome" ? (
             <div className="onboarding-welcome">
               <h1 id="onboarding-welcome">{TITLES.welcome}</h1>
             </div>
-          ) : step === "saving" || step === "complete" ? (
-            <div key={step} className={`onboarding-finish onboarding-finish-${step}`} role="status">
-              <h1 id={`onboarding-${step}`} ref={heading} tabIndex={-1}>
-                {TITLES[step]}
-                {step === "saving" && <span className="onboarding-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>}
+          ) : step === "complete" ? (
+            <div className="onboarding-finish onboarding-finish-complete" role="status">
+              <h1 id="onboarding-complete" ref={heading} tabIndex={-1}>
+                {TITLES.complete}
               </h1>
-              {step === "complete" && <>
-                <p>Your events are waiting for you in Discover.</p>
-                <Link className="pill onboarding-continue active" to="/" replace>Explore</Link>
-              </>}
+              <Link className="pill onboarding-continue active" to="/" replace>Explore</Link>
             </div>
           ) : (
             <div className="onboarding-step">
@@ -189,12 +171,13 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
                   {catalogue.loading ? <p className="onboarding-feedback" role="status">Loading interests…</p>
                     : catalogue.error ? <div className="onboarding-feedback" role="alert"><p>{catalogue.error}</p><button className="pill" onClick={catalogue.retry}>Retry interests</button></div>
                     : !catalogue.tags.length ? <div className="onboarding-feedback" role="status"><p>No interests are available yet. Please try again later.</p><button className="pill" onClick={catalogue.retry}>Reload interests</button></div>
-                    : <OnboardingOptions name="interests" label="Choose at least one interest" layout="interests" options={catalogue.tags.map(tag => ({ value: String(tag.id), label: tag.name }))} selected={interests.map(String)} multiple onChange={toggleInterest} />}
+                    : <OnboardingOptions name="interests" disabled={saving} label="Choose at least one interest" layout="interests" options={catalogue.tags.map(tag => ({ value: String(tag.id), label: tag.name }))} selected={interests.map(String)} multiple onChange={toggleInterest} />}
+                  <p className="onboarding-save-status" role="status">{saving ? "Saving your preferences…" : ""}</p>
                   {saveError && <div className="onboarding-feedback" role="alert"><p>{saveError}</p>{sessionExpired && <Link to="/login" state={{ returnTo: "/onboarding" }}>Log in again</Link>}</div>}
                 </>}
               </div>
               <footer className="onboarding-footer">
-                <button type="button" className="onboarding-back" onClick={back}>← Back</button>
+                <button type="button" className="onboarding-back" disabled={saving} onClick={back}>← Back</button>
                 <div className="onboarding-actions">
                   {step !== "interests" && !revisiting && <button type="button" className="onboarding-skip" onClick={skip}>Skip</button>}
                     <button type="button" className={`pill onboarding-continue ${hasAnswer ? "active" : ""}`} disabled={!canContinue} onClick={next}>{saveError && step === "interests" ? "Retry saving" : revisiting ? "Next" : "Continue"}</button>

@@ -76,7 +76,6 @@ class Event(Base):
     price: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     link: Mapped[str] = mapped_column(Text, nullable=False)
     eighteenplus: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    togathereventid: Mapped[str] = mapped_column(Text, nullable=False)
     clicks: Mapped[int] = mapped_column(Integer, default=0)
     venue_obj: Mapped["Venue"] = relationship(back_populates="events")
     organizer_obj: Mapped[Optional["Organizer"]] = relationship(

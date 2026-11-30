@@ -71,7 +71,7 @@ export default function EventDetails({
             className="pill"
             onClick={() => onReject(event.id)}
           >
-            ✕ Reject
+            <span aria-hidden="true">✕</span> Not interested
           </button>
         )}
       </div>

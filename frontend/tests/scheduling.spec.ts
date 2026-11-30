@@ -51,7 +51,7 @@ test("calendar downloads all calendar dates, excludes undated events and handles
   state.calendar = new Set([1, 2, 3]);
   state.saved = new Set([4]);
   await page.goto("/calendar");
-  await expect(page.getByRole("link", { name: "Your Events (1)", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Your Events", exact: true })).toBeVisible();
   const exportBounds = await page.getByRole("button", { name: "Export events", exact: true }).boundingBox();
   const previousBounds = await page.getByRole("button", { name: "Previous month", exact: true }).boundingBox();
   expect(exportBounds!.x).toBeLessThan(previousBounds!.x);
@@ -85,22 +85,28 @@ test("saving and calendar actions stay independent across reloads and event deta
   state.calendar.clear();
   const [first, second] = state.events;
   await page.goto("/");
-  await page.getByRole("button", { name: `Save ${first.name}`, exact: true }).click();
-  await expect(page.getByRole("button", { name: `Unsave ${first.name}`, exact: true })).toBeVisible();
+  const upcoming = page.getByRole("region", { name: "Upcoming", exact: true });
+  await upcoming.getByRole("button", { name: `Save ${first.name}`, exact: true }).click();
+  await expect(upcoming.getByRole("button", { name: `Unsave ${first.name}`, exact: true })).toBeVisible();
   expect(state.calendar.size).toBe(0);
   await expect(page.locator(".conflict-bubble")).toHaveCount(0);
 
-  await page.getByRole("button", { name: `Add to calendar: ${first.name}`, exact: true }).click();
-  await expect(page.getByRole("button", { name: `Remove from calendar: ${first.name}`, exact: true })).toBeVisible();
-  await page.getByRole("button", { name: `Unsave ${first.name}`, exact: true }).click();
-  await expect(page.getByRole("button", { name: `Save ${first.name}`, exact: true })).toBeVisible();
+  await upcoming.getByRole("button", { name: `Add to calendar: ${first.name}`, exact: true }).click();
+  await expect(upcoming.getByRole("button", { name: `Remove from calendar: ${first.name}`, exact: true })).toBeVisible();
+  await upcoming.getByRole("button", { name: `Unsave ${first.name}`, exact: true }).click();
+  await expect(upcoming.getByRole("button", { name: `Save ${first.name}`, exact: true })).toBeVisible();
   expect(state.calendar.has(first.id)).toBe(true);
   await page.reload();
-  await expect(page.getByRole("button", { name: `Remove from calendar: ${first.name}`, exact: true })).toBeVisible();
+  await expect(upcoming.getByRole("button", { name: `Remove from calendar: ${first.name}`, exact: true })).toBeVisible();
   expect(state.saved.size).toBe(0);
 
-  await page.getByRole("button", { name: `View ${second.name}`, exact: true }).click();
+  // Discover cards now navigate to a full page. Exercise the shared details
+  // dialog through its calendar entry point instead.
+  state.calendar.add(second.id);
+  await page.goto("/calendar");
+  await page.locator(".your-events-calendar-event").filter({ hasText: second.name }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: `Remove from calendar: ${second.name}`, exact: true }).click();
   await expect(dialog.locator(".event-date")).toContainText("Tue, Nov 3");
   await expect(dialog.locator(".event-date")).toContainText("10:00");
   await expect(dialog.locator(".event-date")).not.toContainText("2026-11-03T");

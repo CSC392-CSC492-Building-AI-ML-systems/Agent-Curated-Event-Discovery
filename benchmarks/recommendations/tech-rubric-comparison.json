@@ -1,0 +1,160 @@
+{
+  "description": "Fixed Tech-profile prompt comparison. User-feedback expectations, not independent relevance ground truth.",
+  "control_prompt_version": "interest-rubric-compact-content-v3",
+  "trial_prompt_version": "interest-rubric-related-evidence-v4",
+  "live_trial_report_version": "interest-rubric-related-evidence-v4-trial",
+  "control_usage": {
+    "input_tokens": 6116,
+    "output_tokens": 200,
+    "input_tokens_responses": 10,
+    "output_tokens_responses": 10,
+    "complete": true
+  },
+  "trial_usage": {
+    "input_tokens": 6236,
+    "output_tokens": 200,
+    "input_tokens_responses": 10,
+    "output_tokens_responses": 10,
+    "complete": true
+  },
+  "candidate_ids": [
+    327,
+    346,
+    46,
+    68,
+    73,
+    74,
+    224,
+    364,
+    103,
+    304
+  ],
+  "events": [
+    {
+      "id": 327,
+      "name": "Scintillometry",
+      "expected_relevance": 3,
+      "priority": 0,
+      "supported": true,
+      "budget_adjustment": 0.125,
+      "control_score": 1.37,
+      "control_confidence": 0.6,
+      "trial_score": 1.96,
+      "trial_confidence": 0.36
+    },
+    {
+      "id": 346,
+      "name": "Astro Coffee",
+      "expected_relevance": 1,
+      "priority": 0,
+      "supported": false,
+      "budget_adjustment": 0.0,
+      "control_score": 0.85,
+      "control_confidence": 0.56,
+      "trial_score": 1.71,
+      "trial_confidence": 0.46
+    },
+    {
+      "id": 46,
+      "name": "Extragalactic Theory",
+      "expected_relevance": 2,
+      "priority": 0,
+      "supported": false,
+      "budget_adjustment": 0.125,
+      "control_score": 0.58,
+      "control_confidence": 0.52,
+      "trial_score": 1.48,
+      "trial_confidence": 0.37
+    },
+    {
+      "id": 68,
+      "name": "Owner of a Lonely Heart",
+      "expected_relevance": 0,
+      "priority": 1,
+      "supported": false,
+      "budget_adjustment": 0.125,
+      "control_score": 0.39,
+      "control_confidence": 0.69,
+      "trial_score": 0.91,
+      "trial_confidence": 0.57
+    },
+    {
+      "id": 73,
+      "name": "Sharon Lockhart: Fogo",
+      "expected_relevance": 0,
+      "priority": 1,
+      "supported": false,
+      "budget_adjustment": 0.125,
+      "control_score": 0.5,
+      "control_confidence": 0.59,
+      "trial_score": 0.75,
+      "trial_confidence": 0.55
+    },
+    {
+      "id": 74,
+      "name": "Zadie Xa with Benito Mayor Vallejo: Moonlit Confessions Across Deep Sea Echoes: Your Ancestors Are Whales, and Earth Remembers Everything",
+      "expected_relevance": 0,
+      "priority": 1,
+      "supported": false,
+      "budget_adjustment": 0.125,
+      "control_score": 0.42,
+      "control_confidence": 0.66,
+      "trial_score": 0.85,
+      "trial_confidence": 0.62
+    },
+    {
+      "id": 224,
+      "name": "Sunday Crafternoon",
+      "expected_relevance": 0,
+      "priority": 2,
+      "supported": false,
+      "budget_adjustment": 0.125,
+      "control_score": 0.21,
+      "control_confidence": 0.83,
+      "trial_score": 0.49,
+      "trial_confidence": 0.59
+    },
+    {
+      "id": 364,
+      "name": "Toronto\u2019s BIGGEST Language Exchange Social Event Party + Bonus Class by [TILE.]",
+      "expected_relevance": 0,
+      "priority": 2,
+      "supported": false,
+      "budget_adjustment": 0.125,
+      "control_score": 0.52,
+      "control_confidence": 0.57,
+      "trial_score": 0.81,
+      "trial_confidence": 0.61
+    },
+    {
+      "id": 103,
+      "name": "Drew Behm",
+      "expected_relevance": 0,
+      "priority": 2,
+      "supported": false,
+      "budget_adjustment": 0.0,
+      "control_score": 0.38,
+      "control_confidence": 0.69,
+      "trial_score": 0.38,
+      "trial_confidence": 0.7
+    },
+    {
+      "id": 304,
+      "name": "Kevin Breit and Don Rooke",
+      "expected_relevance": 0,
+      "priority": 2,
+      "supported": false,
+      "budget_adjustment": 0.0,
+      "control_score": 0.14,
+      "control_confidence": 0.88,
+      "trial_score": 0.25,
+      "trial_confidence": 0.79
+    }
+  ],
+  "expected_trial_order": [
+    327,
+    346,
+    46
+  ],
+  "caveat": "One uncached call per event per arm. Retained trial events use uncertain_fallback, not confident matches. No claims of confidence calibration or general quality improvement."
+}

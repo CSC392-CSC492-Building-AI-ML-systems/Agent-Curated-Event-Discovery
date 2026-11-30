@@ -234,18 +234,22 @@ the authenticated JSON PUT from configured frontend origins.
 
 The onboarding UI loads real `/tags` options and these saved preferences after
 login. It submits stable age/budget values and tag IDs with the current session's
-access token. Skipped answers are `null`. The curation screen stays visible for
-at least three seconds on success, and longer if the save is still pending.
+access token. Skipped answers are `null`. After a successful save, onboarding
+shows “Your events are waiting for you in Discover.” with an Explore link.
+There is no artificial completion delay; the interests form stays disabled while
+the actual save is pending.
 A failed save keeps the answers for retry. Completion is
-shown only after a successful response. Saving preferences does not generate
-recommendations.
+shown only after a successful response. Changed preferences queue background
+recommendation generation; the save does not wait for Jev.
 
 The shared Supabase session provider restores login on reload and responds to
 sign-in, token refresh, and logout. The header shows Profile and Log out for
 signed-in users. `/profile` displays stored preferences and links back to edit
 them. Discover's For You is hidden for signed-out users, shows an onboarding
 prompt for incomplete profiles, and acknowledges saved preferences for completed
-profiles. Recommendation generation is still pending. Preferences and local
+profiles. Changed preferences queue asynchronous recommendation generation; see
+[automatic recommendation refresh](#automatic-recommendation-refresh). Finished and already-started one-time events are excluded;
+eligible ongoing exhibitions/drop-in listings show their end date in For You. Preferences and local
 saved/followed selections are scoped to the active account, so switching accounts
 does not display the previous user's selections.
 
@@ -336,16 +340,19 @@ delete from togatherevent using cte where togatherevent.id = cte.id and rn > 1;
 
 The availability selector uses Sunday=0 through Saturday=6, with Toronto-local
 30-minute ranges and exclusive end times. Adjacent selections merge into ranges;
-separate selections remain separate. The frontend and backend contract, examples,
-and recommendation handoff are documented in [docs/weekly-availability.md](docs/weekly-availability.md).
+separate selections remain separate. `start_minute` is inclusive (0–1410),
+`end_minute` is exclusive (30–1440), both are multiples of 30, and end must exceed
+start. Split overnight ranges at midnight. For example, Monday 9 a.m.–noon is
+`{"day_of_week": 1, "start_minute": 540, "end_minute": 720}` inside `windows`.
 The storage migration is `backend/database/migrations/004_user_availability.sql`;
 apply it in Supabase after team approval. Authenticated
 `GET /users/me/availability` reads ranges and `PUT /users/me/availability`
 replaces them atomically. Both return `{"windows": [...]}`; an empty array clears
 the schedule preference. Restart the backend for the new routes. Profile's
 Availability editor restores saved ranges and submits them through Save schedule,
-with loading, saving, confirmation, and retry states. Recommendation integration
-is the remaining step; empty schedules add no availability preference.
+with loading, saving, confirmation, and retry states. Recommendation generation
+prioritises saved schedule matches and selects one suitable occurrence per recurring
+series; empty schedules add no availability preference. Changed saved schedules queue automatic background refresh after migration 009.
 
 ### Profile settings
 
@@ -504,3 +511,111 @@ its email, finish every emailed confirmation, then verify the displayed email an
 sign in with the new address. Change the password, sign out, and verify the new
 password works. Test a Google-only account separately: setting an application
 password should enable password login while retaining its Google identity.
+
+### Recommendation rejection feedback (EVT-95)
+
+Apply [008_event_rejection.sql](backend/database/migrations/008_event_rejection.sql)
+after migration 007, then restart the backend. It creates the per-account
+`event_rejection` table and preserves existing rejection flags as hide-only
+feedback. No environment variables or dependencies are added by this feature.
+
+For You supports Not interested → Recommendation removed → Undo / Tell us why.
+Optional reasons are saved separately from preferences and generated rankings.
+`PUT /users/me/recommended-events/{event_id}/rejected` hides the occurrence;
+an optional body uses `{"reason": "not_interested"}`, `date`, `location` or
+`price`. `DELETE` on the same route reverses the rejection. Both require the
+signed-in user's access token. Reasons do not change interests, saves or calendar entries.
+
+### Automatic recommendation refresh
+
+Before running this version, apply
+[009_recommendation_refresh.sql](backend/database/migrations/009_recommendation_refresh.sql)
+and restart the backend. The new backend-only `recommendation_refresh` table has
+RLS enabled and direct client access revoked. No new dependencies or environment
+variables are added; the backend needs working `DATABASE_URL_SYNC` and
+`TYPESAFE_API_KEY` for generation, alongside its existing async database settings.
+
+Changed interests, budget, age, and availability queue background refresh. For You
+shows update/retry status while retaining existing results. Identical saves and
+ordinary page loads do not trigger paid generation. Schedule and budget changes
+rerank locally using cached Jev content judgments when their semantic inputs are
+unchanged. Apply
+[010_recommendation_score.sql](backend/database/migrations/010_recommendation_score.sql)
+before running score reuse. This backend-only table has RLS enabled, direct client
+access revoked, and account/event deletion cascades. The first scoring run fills
+the cache; entries expire after 24 hours. New or changed candidates still require
+Jev calls. No additional packages or environment variables are needed.
+Uncached candidates are scored in batches of up to three with strict answer
+validation; failed batches preserve existing recommendations. Restart the backend
+to load batching. The versioned scoring contract refreshes old individual cache
+entries once, without changing the cache table. Diagnostic reports use schema 2
+with token usage counted once per batch response.
+The history-tier selector counts repeated logged clicks plus currently saved
+events; more than ten actions selects the established weights. Existing weight
+values and action logging are unchanged. This needs only a backend restart and
+applies on the next recommendation generation.
+`GET /users/me/recommendation-refresh` returns update status; `POST` explicitly
+retries a failed generation. Failed scoring preserves existing recommendations;
+accounts without existing results can receive retrieval-based fallback suggestions.
+
+Apply migrations 007–011 in order before deploying these recommendation changes.
+The synchronous database URL must use `postgresql+psycopg://`; the backend
+requirements include the Psycopg 3 driver and TypeSafe SDK. Restart the backend
+after applying migrations and installing dependencies. Verify that
+`user_recommended_events` has RLS enabled and direct access revoked from
+`PUBLIC`, `anon` and `authenticated`; the older table's protections are not
+configured by migration 007 or 011.
+
+To generate recommendations for an existing account, run from the project root:
+
+```sh
+python -m backend.api.recommendation.recommendation USER_UUID --report /tmp/eventide-ranking.json
+```
+
+This updates that account's recommendations and can call Jev. The optional report
+records the same run's scores, decisions, cache use and token counts without extra
+requests. Offline benchmarks make no database or model calls:
+
+```sh
+python -m backend.api.recommendation.benchmark
+```
+
+### Recommendation evidence
+
+Apply [011_recommendation_evidence.sql](backend/database/migrations/011_recommendation_evidence.sql)
+before restarting the updated backend. Each generated recommendation stores a
+versioned evidence object alongside its rank, returned as `recommendation_evidence`
+by `GET /users/me/recommended-events`. It contains matched interests, local
+schedule/budget status, temporal status, content score/confidence and ranking path
+for explanation work. Existing rows return null until regenerated. No extra model
+calls, dependencies or environment variables are added.
+
+```json
+{
+  "schema_version": 1,
+  "event_id": 224,
+  "matched_interests": ["Art", "Culture"],
+  "availability": "fits",
+  "budget": {"status": "within_budget", "score_adjustment": 0.125},
+  "temporal_status": "upcoming",
+  "content": {"score": 3.66, "confidence": 0.72},
+  "ranking_path": "confident_match"
+}
+```
+
+This example illustrates the contract. Availability is `fits`, `unknown`,
+`conflicts` or `no_preference`; ongoing exhibitions have unknown opening hours
+when a schedule is saved. Budget status is `within_budget`, `above_budget`,
+`unknown_price`, `invalid_price` or `no_preference`. Ranking paths are
+`confident_match`, `supported_borderline`, `uncertain_fallback`,
+`retrieval_fallback_no_matches` or `retrieval_fallback_scoring_failure`.
+Content scores are null when scoring fails; a completed no-match fallback retains
+its actual score/confidence. Confidence is not attendance probability.
+
+Evidence is published atomically with rank and recomputed on refresh, including
+local budget/schedule changes that reuse cached content scores. Exact matched
+interests exclude broad non-topic attributes such as Free and Student. The
+frontend retains the object as `recommendationEvidence`. It is available for
+teammates' explanation work; short reason selection, generated blurbs and
+friend-save scoring still require integration. Keep original event descriptions
+separate from personalised explanation text.
