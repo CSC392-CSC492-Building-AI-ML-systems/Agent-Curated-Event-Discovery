@@ -61,8 +61,6 @@ type Props = {
   onReject?: (id: number) => void;
   isRecommended?: boolean;
   redirect: boolean;
-  recommendedReason?: string;
-  recommendedReasonDetail?: string;
 };
 
 export default function DiscoverEventCard({
@@ -73,9 +71,7 @@ export default function DiscoverEventCard({
   onOpen,
   onReject,
   isRecommended,
-  redirect,
-  recommendedReason,
-  recommendedReasonDetail
+  redirect
 }: Props) {
   const { logEventClick } = useAnalytics();
   const { session } = useAuth();
@@ -99,7 +95,6 @@ export default function DiscoverEventCard({
   };
   const price_not_found = event.price == null
   const free = event.price == 0
-  const recommendationExists = event.recommendation ? true : false
   return (
     <article
       className={`event-card ${compact ? "event-card-compact" : "event-card-large"}`}
@@ -116,10 +111,11 @@ export default function DiscoverEventCard({
           <span className="event-image-placeholder" aria-hidden="true">✦</span>
         ) : null}
         <div className="event-card-copy">
-          {recommendedReason && (
+          {isRecommended && (
+            event.recommendedReason &&
             <div className="event-recommended-reason-container">
               <span className="event-recommended-reason">
-                {formatRecommendedReason(recommendedReason, recommendedReasonDetail ?? null)}
+                {formatRecommendedReason(event.recommendedReason, event.recommendedReasonDetail ?? null)}
               </span>
             </div>
           )}
@@ -129,7 +125,7 @@ export default function DiscoverEventCard({
             </span>
           )}
           {<h3>{event.title}</h3>}
-          {!compact && <p>{isRecommended && recommendationExists ? event.recommendation : event.description}</p>}
+          {!compact && <p>{isRecommended && event.recommendation ? event.recommendation : event.description}</p>}
           {compact && (
             <span className="event-location">
               {event.venue.name || "Location to be announced"}

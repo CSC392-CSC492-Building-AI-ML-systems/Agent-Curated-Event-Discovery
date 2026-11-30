@@ -593,13 +593,7 @@ function MapPage({
                 <div className="eventsSideBarScroll">
                   {selectedEvent && (
                     <EventDetails
-                      style={{
-                        margin: 0,
-                        padding: 0,
-                        border: "none",
-                        background: "none",
-                        borderRadius: 0,
-                      }}
+                      compact={true}
                       popup={false}
                       event={selectedEvent}
                       saved={saved.includes(selectedEvent.id)}

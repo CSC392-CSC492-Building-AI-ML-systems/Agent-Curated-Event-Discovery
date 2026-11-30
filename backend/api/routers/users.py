@@ -123,8 +123,8 @@ async def get_recommended_events(
     for event, coordinates_geojson, description, reason, reason_detail in rec_events.all():
         temp = build_event(event, coordinates_geojson)
         temp["recommendation"] = description
-        temp["reason"] = description
-        temp["reason_detail"] = description
+        temp["reason"] = reason
+        temp["reason_detail"] = reason_detail
         recommended_events.append(temp)
 
     return recommended_events

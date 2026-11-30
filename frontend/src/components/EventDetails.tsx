@@ -15,7 +15,7 @@ export default function EventDetails({
   onReject,
   onClose,
   popup = true,
-  style,
+  compact,
 }: {
   event: EventideEvent;
   saved: boolean;
@@ -25,9 +25,10 @@ export default function EventDetails({
   onClose: () => void;
   popup?: boolean;
   style?: React.CSSProperties;
+  compact?: boolean;
 }) {
+  console.log(`onClose: ${onClose}`)
   const dialog = useRef<HTMLDialogElement>(null);
-
   const navigate = useNavigate();
   const navigateToEvent = () => {
       navigate(`/events/${event.id}`, { state: { origin: { path: "/discover" } } });
@@ -52,7 +53,7 @@ export default function EventDetails({
           <TagLink key={tag.id} tag={tag} onNavigate={onClose} />
         ))}
       </div>
-      <div className="row small-gap">
+      <div className="column small-gap">
         <button
           type="button"
           className="pill"
@@ -88,7 +89,7 @@ export default function EventDetails({
 
   if (!popup) {
     return (
-      <div className="discover-dialog" style={style}>
+      <div className={`discover-dialog ${compact? "compact": ""}`}>
         {content}
       </div>
     );
@@ -105,7 +106,6 @@ export default function EventDetails({
           onClose();
         }
       }}
-      style={style}
     >
       <button
         type="button"

@@ -92,8 +92,6 @@ export default function ForYouSection({
       onReject={onReject}
       isRecommended={true}
       redirect={true}
-      recommendedReason={event.recommendedReason ?? undefined}
-      recommendedReasonDetail={event.recommendedReasonDetail ?? undefined}
     />
   );
 
