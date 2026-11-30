@@ -220,7 +220,7 @@ export default function DiscoverPage({
             ))}
           </div>
 
-          <EventRequestState loading={loading} error={error} retry={retry} />
+          <EventRequestState loading={loading} error={error} retry={retry}/>
 
           {!loading && !error && (
             <>

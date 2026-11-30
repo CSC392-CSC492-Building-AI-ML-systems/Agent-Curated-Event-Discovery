@@ -34,7 +34,7 @@ export default function TagFilters({
 
   return (
     <div className="map-topics" role="group" aria-label="Filter by topic">
-      <span>Include</span>
+      {allTags.length > 0 && <span>Include</span>}
 
       {allTags.map((tag) => {
         const isSelected = selectedTags.some(
