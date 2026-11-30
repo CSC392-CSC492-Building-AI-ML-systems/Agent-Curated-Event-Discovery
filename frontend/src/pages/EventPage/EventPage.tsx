@@ -125,15 +125,11 @@ export default function EventPage({ saved, onSave }: Props) {
             <p>Event not found.</p>
           ) : (
             <>
-              <div className="event-page-hero">
-                {event.imageUrl ? (
+              {event.imageUrl ? 
+                <div className="event-page-hero">
                   <img src={event.imageUrl} alt="" />
-                ) : (
-                  <div className="event-page-placeholder" aria-hidden="true">
-                    ✦
-                  </div>
-                )}
-              </div>
+                </div>: <div></div>
+              }
 
               <div className="event-page-content">
                 <div className="event-page-primary">
