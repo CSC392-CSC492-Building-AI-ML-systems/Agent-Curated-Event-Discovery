@@ -1,5 +1,6 @@
 import os
 import json
+import time
 
 from google import genai
 from google.genai import types
@@ -123,6 +124,9 @@ def enhance_description(original_event, page_content, link):
 	Ensure relevance of the organizer's name with the event. BE AWARE DATA/INFORMATION THAT APPEARS FROM THE WEBSEARCH CAN BE UNRELATED TO THE EVENT AND LINK TO OTHER EVENTS/ACTIVITIES/PAGES ON THE SITE.
     """
 
+    # Gemini free tier limits requests/minute so adding sleep to pace calls (one every 5s = 12/min)
+    # to avoid 429 RESOURCE_EXHAUSTED
+    time.sleep(5)
     # argument 3 forces gemini to return a valid and parseable JSON string over text or markdown
     response = gemini.models.generate_content(
         model="gemini-3.5-flash-lite",

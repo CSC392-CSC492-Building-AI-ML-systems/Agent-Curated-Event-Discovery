@@ -132,15 +132,6 @@ def fetch_page(after=None):
     response.raise_for_status()
 
     return response.json()
-def view_changes():
-    after = None
-    while True:
-        data = fetch_page(after)
-        print(f"page {page_number}")
-        
-        events = data.get("items", [])
-    
-        page_number += 1
 
 if __name__ == "__main__":
     ingest()
