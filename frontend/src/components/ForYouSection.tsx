@@ -59,6 +59,7 @@ export default function ForYouSection({
           if (existingEvent){
             existingEvent.recommendedReason = event.recommendedReason
             existingEvent.recommendedReasonDetail = event.recommendedReasonDetail
+            existingEvent.recommendation = event.recommendation
             recommendedMerged.push(existingEvent);
           }else{
             recommendedMerged.push(event);
