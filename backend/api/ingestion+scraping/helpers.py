@@ -74,7 +74,7 @@ def valid_event(original_event) -> bool:
         return True
 
 
-def enhance_description(original_event, page_content, link):
+def enhance_description(original_event, page_content, link, gemini_model: str='gemini-3.5-flash-lite'):
     """
     This function takes <original_event> which is a single TogetherAPI
     generated event and <browser_base_res> which is the websearch result for
@@ -125,7 +125,7 @@ def enhance_description(original_event, page_content, link):
 
     # argument 3 forces gemini to return a valid and parseable JSON string over text or markdown
     response = gemini.models.generate_content(
-        model="gemini-3.5-flash-lite",
+        model=gemini_model,
         contents=prompt,
         config=types.GenerateContentConfig(response_mime_type="application/json")
     )
