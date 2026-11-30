@@ -2,7 +2,7 @@ import requests
 from dotenv import load_dotenv
 import os
 from backend.api.models.event import TogatherEvent
-from .database import SessionLocal
+from backend.api.db.database_sync import SessionLocal
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy import func, or_
 from datetime import date
