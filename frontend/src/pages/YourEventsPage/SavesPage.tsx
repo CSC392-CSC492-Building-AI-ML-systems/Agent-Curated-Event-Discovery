@@ -51,8 +51,8 @@ function SavesPage({events, saved, onSave}: SavesPageProps){
             ):
             <section aria-labelledby="your-events-list-title">
                 <div className="discover-section-heading">
-                  <div className="row small-gap saved-view-buttons">
-                    <div style={{left: view === "upcoming"? '2px': '92px', width: view === "upcoming"? '90px': '48px'}}/>
+                  <div className="row med-gap saved-view-buttons">
+                    <div style={{left: view === "upcoming"? '2px': 'calc(50%)', width: 'calc(50% - 2px)'}}/>
                     <button onClick={()=>{setView('upcoming')}}>Upcoming</button>
                     <button onClick={()=>{setView('past')}}>Past</button>
                   </div>
@@ -60,7 +60,7 @@ function SavesPage({events, saved, onSave}: SavesPageProps){
                     {mine.length} saved {mine.length === 1 ? "event" : "events"}
                   </span>
                 </div>
-                <div className="discover-list">
+                {mine.length? <div className="discover-list">
                   {mine.map((event: EventideEvent) => (
                     <DiscoverEventCard
                       key={event.id}
@@ -71,9 +71,14 @@ function SavesPage({events, saved, onSave}: SavesPageProps){
                       redirect={false}
                     />
                   ))}
-                </div>
+                </div>:
+                <section className="discover-empty your-events-empty">
+                    <p style={{display: "inline"}}>No {view} events.</p>
+                </section>
+                }
             </section>
             )}
+            
             {selected && (
             <EventDetails
                 event={selected}
