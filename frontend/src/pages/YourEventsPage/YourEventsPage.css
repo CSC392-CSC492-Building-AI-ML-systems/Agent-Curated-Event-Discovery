@@ -28,6 +28,9 @@
 .your-events-day-dialog .event--card-copy { display: flex; flex-direction: column; text-align: left; }
 .your-events-day-dialog .event--card-copy h3 { font-size: 20px; margin: 6px 0; }
 .your-events-calendar-note { margin-top: 16px; font-size: 14px; }
+.saved-view-buttons {position: relative; border-radius: 6px; background-color: var(--muted-light); padding: 2px 2px; margin: 10px}
+.saved-view-buttons button{ z-index: 1; background: none; color: var(--muted); border: none; padding: 3px 5px;}
+.saved-view-buttons div{ width: 90px; height: 29px; position: absolute; border-radius: 6px; background: white; padding: 3px 5px; transition: left 0.3s, right 0.3s, width 0.3s;}
 @media (max-width: 650px) {
   .your-events-calendar { border-radius: 12px; }
   .your-events-weekday { font-size: 12px; }
