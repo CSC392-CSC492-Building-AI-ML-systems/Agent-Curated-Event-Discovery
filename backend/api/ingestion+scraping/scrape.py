@@ -11,7 +11,6 @@ from datetime import datetime
 load_dotenv()
 bb = Browserbase(api_key=os.environ["BROWSERBASE_API_KEY"])
 GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.1-flash-lite"]
-gemini_model = 0 # index for which gemini model to use
 def get_events(limit: int=400):
     """
     Pull Togather events from the DB and group togather duplicates that have the same 'name', 'description', and 'location'
@@ -66,6 +65,7 @@ def get_events(limit: int=400):
 
 
 def scrape():
+    gemini_model = 0 # index for which gemini model to use
     date_string = datetime.now().strftime("%Y-%m-%d")
     events = get_events()
     for event in events:
@@ -76,10 +76,12 @@ def scrape():
             url = event["url"]
             
             try: 
+                print(f"GEMINI_MODELS[gemini_model]: {GEMINI_MODELS[gemini_model]}")
                 fetch_response = bb.fetch_api.create(url=url, format='markdown', allow_redirects=True)
                 if fetch_response.status_code == 200: 
+                    cleaned_event = None
                     try:
-                        cleaned_event = enhance_description(event, fetch_response.content, result.url, gemini_model=GEMINI_MODELS[gemini_model])
+                        cleaned_event = enhance_description(event, fetch_response.content, url, gemini_model=GEMINI_MODELS[gemini_model])
                     except Exception as e:
                         if "RESOURCE_EXHAUSTED" in e:
                             gemini_model = (gemini_model + 1) % len(GEMINI_MODELS)
@@ -100,6 +102,7 @@ def scrape():
                         try:
                             fetch_response = bb.fetch_api.create(url=result.url, format='markdown')
                             if fetch_response.status_code == 200:
+                                cleaned_event = None
                                 try:
                                     cleaned_event = enhance_description(event, fetch_response.content, result.url, gemini_model=GEMINI_MODELS[gemini_model])
                                 except Exception as e:
@@ -122,42 +125,42 @@ def scrape():
                 print(e)
 
 if __name__ == "__main__":
-    scrape()
-    # with SessionLocal() as session:
-    #     stmt = select(TogatherEvent).where(
-    #         TogatherEvent.id=='https://staging.toronto.togather.foundation/events/01M6WP1KK8J7MHJQPZ2BDGM67X'
-    #     )
-    # event = session.execute(stmt).scalars().first()
-    # url = event.url
+    # scrape()
+    with SessionLocal() as session:
+        stmt = select(TogatherEvent).where(
+            TogatherEvent.id=='https://staging.toronto.togather.foundation/events/01M71G3NQD423T1C7GJ2Y3HJCD'
+        )
+    event = session.execute(stmt).scalars().first()
+    url = event.url
 
-    # grouped_events = {}
+    grouped_events = {}
     
-    # key = (event.name, event.description, event.locationname)
-    # if key not in grouped_events:
-    #     grouped_events[key] = {"ids": [],
-    #                             "name": event.name,
-    #                             "description": event.description,
-    #                             "locationname": event.locationname,
-    #                             "locationaddress": event.locationaddress,
-    #                             "locationpostalcode": event.locationpostalcode,
-    #                             "longitude": event.longitude,
-    #                             "latitude": event.latitude,
-    #                             "url": event.url,
-    #                             "dates": []}
-    # grouped_events[key]["ids"].append(event.id)
-    # date_pair = {"startdate": event.startdate, "enddate": event.enddate}
-    # if date_pair not in grouped_events[key]["dates"]:
-    #     grouped_events[key]["dates"].append(date_pair)
-    # event = list(grouped_events.values())[0]
-    # print(f"event: {event}")
-    # print(f"url: {url}")
-    # try:
-    #     fetch_response = bb.fetch_api.create(url=url, format='markdown', allow_redirects=True)
-    #     print(f"response: {fetch_response}")
-    #     if fetch_response.status_code == 200:
-    #         cleaned_event = enhance_description(event, fetch_response.content, url)
-    #         if cleaned_event is not None:
-    #             print(f"cleaned_event: {cleaned_event}")
-    # except Exception as e:
-    #     print(url)
-    #     print(e)
+    key = (event.name, event.description, event.locationname)
+    if key not in grouped_events:
+        grouped_events[key] = {"ids": [],
+                                "name": event.name,
+                                "description": event.description,
+                                "locationname": event.locationname,
+                                "locationaddress": event.locationaddress,
+                                "locationpostalcode": event.locationpostalcode,
+                                "longitude": event.longitude,
+                                "latitude": event.latitude,
+                                "url": event.url,
+                                "dates": []}
+    grouped_events[key]["ids"].append(event.id)
+    date_pair = {"startdate": event.startdate, "enddate": event.enddate}
+    if date_pair not in grouped_events[key]["dates"]:
+        grouped_events[key]["dates"].append(date_pair)
+    event = list(grouped_events.values())[0]
+    print(f"event: {event}")
+    print(f"url: {url}")
+    try:
+        fetch_response = bb.fetch_api.create(url=url, format='markdown', allow_redirects=True)
+        print(f"response: {fetch_response}")
+        if fetch_response.status_code == 200:
+            cleaned_event = enhance_description(event, fetch_response.content, url)
+            if cleaned_event is not None:
+                print(f"cleaned_event: {cleaned_event}")
+    except Exception as e:
+        print(url)
+        print(e)
