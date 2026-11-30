@@ -1,7 +1,7 @@
 from .database import SessionLocal
 from sqlalchemy import insert, select, func, cast, Time
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from backend.api.models.event import Event, Venue, Organizer, Tag, event_tags
+from backend.api.models.event import Event, Venue, Organizer, Tag, event_tags, togatherevent_to_event
 from .helpers import get_coordinates
 from typing import Optional
 
@@ -11,10 +11,11 @@ def insert_event(event: dict):
     :param event:
     :return:
     """
+    event_id = None
     # extract the data from the dictionary
     name = event.get("name", "")
     description = event.get("description", "")
-    venue_id = find_or_create_venue(event.get("venue", ""), event.get("address", ""))
+    venue_id = find_or_create_venue(event.get("venue", ""), event.get("address", ""), event.get("longitude", None), event.get("latitude", None))
     organizer_id = find_or_create_organizer(event.get("organizer", ""), event.get("email", None), event.get("phone", None),
                                          event.get("website", None), event.get("instagram", None), event.get("facebook", None),
                                          event.get("twitter", None), event.get("linkedin", None), event.get("tiktok", None))
@@ -22,13 +23,17 @@ def insert_event(event: dict):
     link = event.get("link", None)
     eighteenplus = event.get("eighteen_plus", False)
     tags = event.get("tags", [])
-    togathereventid = event.get("id")
+    ids = event.get("ids", None)
     with SessionLocal() as session:
         for occurrance in event.get("dates", []):
             startdate = occurrance.get("startdate", None)
             enddate = occurrance.get("enddate", None)
             starttime = occurrance.get("starttime", None)
             endtime = occurrance.get("endtime", None)
+            datetime_key = tuple([startdate, starttime, enddate, endtime])
+            togathereventids = None
+            if ids and datetime_key in ids:
+                togathereventids = ids[datetime_key]
             # check if the event is already in the database
             stmt = select(Event.id).where(Event.name == name,
                                           Event.startdate == func.to_date(startdate, 'YYYY-MM-DD'),
@@ -47,21 +52,27 @@ def insert_event(event: dict):
                                             venue=venue_id,
                                             organizer=organizer_id, price=price, link=link,
                                             eighteenplus=eighteenplus,
-                                            togathereventid=togathereventid
                                             ).returning(Event.id)
                 event_id = session.execute(stmt).scalar_one()
-            insert_event_tags(session, event_id, tags)
+                insert_event_tags(session, event_id, tags)
+                if togathereventids:
+                    rows = [{"togathereventid": tid, "eventid": event_id} for tid in togathereventids]
+                    stmt = insert(togatherevent_to_event).values(rows)
+                    session.execute(stmt)
         session.commit()
+    return event_id
 
 
 # TODO: will need to use google maps api to get the longitude and latitude of the venue
-def find_or_create_venue(name: str, address: str) -> int:
+def find_or_create_venue(name: str, address: str, longitude: int | None, latitude: int | None) -> int:
     """
     Get this venue from the database if it exists. Otherwise create it and return its id.
     :return:
     """
     coordinates = None
-    if address is not None and address != '' and address.upper() != "ONLINE" and address.upper() != "VIRTUAL":
+    if longitude != None and latitude != None:
+        coordinates = [longitude, latitude]
+    elif address is not None and address != '' and address.upper() != "ONLINE" and address.upper() != "VIRTUAL":
         coordinates = get_coordinates(address)
     with SessionLocal() as session:
         if not coordinates:

@@ -2,7 +2,7 @@ from browserbase import Browserbase
 from dotenv import load_dotenv
 import os
 from backend.api.models.event import TogatherEvent
-from sqlalchemy import select, update, func
+from sqlalchemy import select, update, func, and_
 from .database import SessionLocal
 from .event_insertion import insert_event
 from .helpers import enhance_description, valid_event
@@ -21,22 +21,47 @@ def get_events(limit: int=400):
     :return List of deduplicated Togather events
     """
     with SessionLocal() as session:
-        stmt = (select(TogatherEvent)).where(TogatherEvent.scrapeddate == None).order_by(TogatherEvent.inserteddate)
+        # only get events that have a description, startdate, enddate, url, startdate >= current_date
+        stmt = select(TogatherEvent).where(
+            and_(
+                TogatherEvent.description.is_not(None),
+                TogatherEvent.startdate.is_not(None),
+                func.date(TogatherEvent.startdate) >= func.current_date(),
+                TogatherEvent.enddate.is_not(None),
+                TogatherEvent.url.is_not(None),
+                TogatherEvent.scrapeddate.is_(None),
+            )
+        )
         events = session.execute(stmt).scalars().all()
 
     grouped_events = {}
     for event in events:
         key = (event.name, event.description, event.locationname)
         if key not in grouped_events:
-            grouped_events[key] = {"ids": [],
+            grouped_events[key] = {"ids": {},
                                   "name": event.name,
                                   "description": event.description,
                                   "locationname": event.locationname,
+                                  "locationaddress": event.locationaddress,
+                                  "locationpostalcode": event.locationpostalcode,
+                                  "longitude": event.longitude,
+                                  "latitude": event.latitude,
+                                  "url": event.url,
                                   "dates": []}
-        grouped_events[key]["ids"].append(event.id)
         date_pair = {"startdate": event.startdate, "enddate": event.enddate}
         if date_pair not in grouped_events[key]["dates"]:
             grouped_events[key]["dates"].append(date_pair)
+        # convert from '2027-01-05T11:30:00-05:00'
+        dt = datetime.fromisoformat(event.startdate)
+        startdate = dt.strftime("%Y-%m-%d")   # '2027-01-05'
+        starttime = dt.strftime("%H:%M:%S")   # '11:30:00'
+        dt = datetime.fromisoformat(event.enddate)
+        enddate = dt.strftime("%Y-%m-%d")   # '2027-01-05'
+        endtime = dt.strftime("%H:%M:%S")   # '12:30:00'
+        datetime_key = tuple([startdate, starttime, enddate, endtime])
+        if datetime_key not in grouped_events[key]["ids"]:
+            grouped_events[key]["ids"][datetime_key] = []
+        grouped_events[key]["ids"][datetime_key].append(event.id)
     return list(grouped_events.values())[:limit]
 
 
@@ -48,51 +73,83 @@ def scrape():
         if valid_event(event):  # Only proceed if <event> is assessed as likely to be an event
             if event["locationname"] is None:
                 event["locationname"] = ""
-            search_response = bb.search.web(
-                query=f"{event['name']}, {event['locationname']}",
-                num_results=5,
-            )
-            for result in search_response.results:
-                try:
-                    fetch_response = bb.fetch_api.create(url=result.url, format='markdown')
-                    if fetch_response.status_code == 200:
-                        cleaned_event = enhance_description(event, fetch_response.content, result.url)
-                        if cleaned_event is not None:
-                            insert_event(cleaned_event)
-                            with SessionLocal() as session:
-                                # Update all the Togather event ids that were compressed into <event> at once as being "scraped"
-                                stmt = (update(TogatherEvent).where(TogatherEvent.id.in_(event["ids"])).values(scrapeddate=date_string))
-                                session.execute(stmt)
-                                session.commit()
-                            break
-                except Exception as e:
-                    print(result)
-                    print(e)
-
+            url = event["url"]
+            
+            try: 
+                fetch_response = bb.fetch_api.create(url=url, format='markdown', allow_redirects=True)
+                if fetch_response.status_code == 200: 
+                    cleaned_event = enhance_description(event, fetch_response.content, url)
+                    if cleaned_event is not None:
+                        insert_event(cleaned_event)
+                        with SessionLocal() as session:
+                            # Update all the Togather event ids that were compressed into <event> at once as being "scraped"
+                            all_ids = [tid for ids in event["ids"].values() for tid in ids]
+                            stmt = (update(TogatherEvent).where(TogatherEvent.id.in_(all_ids)).values(scrapeddate=date_string))
+                            session.execute(stmt)
+                            session.commit()
+                else:
+                    search_response = bb.search.web(
+                        query=f"{event['name']}, {event['locationname']}",
+                        num_results=5,
+                    )
+                    for result in search_response.results:
+                        try:
+                            fetch_response = bb.fetch_api.create(url=result.url, format='markdown')
+                            if fetch_response.status_code == 200:
+                                cleaned_event = enhance_description(event, fetch_response.content, result.url)
+                                if cleaned_event is not None:
+                                    insert_event(cleaned_event)
+                                    with SessionLocal() as session:
+                                        # Update all the Togather event ids that were compressed into <event> at once as being "scraped"
+                                        all_ids = [tid for ids in event["ids"].values() for tid in ids]
+                                        stmt = (update(TogatherEvent).where(TogatherEvent.id.in_(all_ids)).values(scrapeddate=date_string))
+                                        session.execute(stmt)
+                                        session.commit()
+                                    break
+                        except Exception as e:
+                            print(result)
+                            print(e)
+            except Exception as e:
+                print(url)
+                print(e)
 
 if __name__ == "__main__":
-    # scrape()
-    event = {
-        "id": "https://staging.toronto.togather.foundation/events/01M7453W8XSJ54EQPN7MFD5CCX",
-        "name": "TEEN HANG OUT",
-        "description": "Drop in during lunch and hang out. Play video games, chill, and pass time your way. Games include Minecraft (PS4), Naruto Shippuden 4 (PS4), Need for Speed (PS4), NBA 2K25 (PS4) and more. This program is for teens. Drop in. Space may be limited. Room: 2nd Floor Program Room No registration required.",
-        "locationname": "Pape/Danforth",
-        "dates": ["2026-12-22T11:30:00"]
-    }
-    print("EVENT NAME: ", event["name"], ", EVENT DATES: ", event["dates"])
-    print(valid_event(event))   # Only proceed if <event> is assessed as likely to be an event
+    scrape()
+    # with SessionLocal() as session:
+    #     stmt = select(TogatherEvent).where(
+    #         TogatherEvent.id=='https://staging.toronto.togather.foundation/events/01M6WP1KK8J7MHJQPZ2BDGM67X'
+    #     )
+    # event = session.execute(stmt).scalars().first()
+    # url = event.url
 
-    search_response = bb.search.web(
-        query=f"{event['name']}, {event['locationname']}",
-        num_results=5,
-    )
-    for result in search_response.results:
-        try:
-            fetch_response = bb.fetch_api.create(url=result.url, format='markdown')
-            if fetch_response.status_code == 200:
-                cleaned_event = enhance_description(event, fetch_response.content, result.url)
-                if cleaned_event is not None:
-                    print(f"cleaned_event: {cleaned_event}")
-        except Exception as e:
-            print(result)
-            print(e)
+    # grouped_events = {}
+    
+    # key = (event.name, event.description, event.locationname)
+    # if key not in grouped_events:
+    #     grouped_events[key] = {"ids": [],
+    #                             "name": event.name,
+    #                             "description": event.description,
+    #                             "locationname": event.locationname,
+    #                             "locationaddress": event.locationaddress,
+    #                             "locationpostalcode": event.locationpostalcode,
+    #                             "longitude": event.longitude,
+    #                             "latitude": event.latitude,
+    #                             "url": event.url,
+    #                             "dates": []}
+    # grouped_events[key]["ids"].append(event.id)
+    # date_pair = {"startdate": event.startdate, "enddate": event.enddate}
+    # if date_pair not in grouped_events[key]["dates"]:
+    #     grouped_events[key]["dates"].append(date_pair)
+    # event = list(grouped_events.values())[0]
+    # print(f"event: {event}")
+    # print(f"url: {url}")
+    # try:
+    #     fetch_response = bb.fetch_api.create(url=url, format='markdown', allow_redirects=True)
+    #     print(f"response: {fetch_response}")
+    #     if fetch_response.status_code == 200:
+    #         cleaned_event = enhance_description(event, fetch_response.content, url)
+    #         if cleaned_event is not None:
+    #             print(f"cleaned_event: {cleaned_event}")
+    # except Exception as e:
+    #     print(url)
+    #     print(e)

@@ -81,8 +81,8 @@ def enhance_description(original_event, page_content, link):
     that event and updates the DB with this enhanced data.
 
     Return: all a dictionary of the fields for Venue, Event, and Organizer
-    except Venue table's 'coordinates' field. Venue table's 'name' field is called
-    'venue_name' in the return as it would otherwise conflict with the event name field.
+    except Venue table's 'coordinates' field (unless original_event contains longitude and latitude columns). 
+    Venue table's 'name' field is called 'venue_name' in the return as it would otherwise conflict with the event name field.
     """
     # NOTE: fields for ORGANIZER, VENUE, and EVENT are contained in the JSON created.
     # EXCEPT "coordinates" for VENUE table and link for Event Table (however working_url is added to the dictionary before returning)
@@ -100,7 +100,7 @@ def enhance_description(original_event, page_content, link):
                If the end time is explicitly mentioned choose that that (formated as HH:MM:00 not an ISO 8601 string), OTHERWISE null (not an ISO 8601 string, only the time).
                Format start date and end date as YYYY-MM-DD.
                If the same event is taking place on multiple different dates, which require seperate registration, then include additional dictionary elements to the list (following the same rules as outlined above).
-    - "venue": Name of the event venue. DO NOT FILL WITH RANDOM WORDS LIKE 'test'
+    - "venue": Name of the event venue. DO NOT FILL WITH RANDOM WORDS LIKE 'test'.
     - "address": Event venue full street address, OR "online" for virtual events.
     - "price": The event ticket cost as a number (if there are multiple tiers of cost, choose the lowest price), OR 0 if the event is free, OR null if the price is unknown.
     - "eighteen_plus": TRUE only if the event explicitly mentions an age restriction on the event as 18+, otherwise FALSE.
@@ -141,6 +141,11 @@ def enhance_description(original_event, page_content, link):
         if dictionary.get("name") is None or dictionary.get("description") is None or dictionary.get("address") is None or dictionary.get("venue") is None:
             return None
         dictionary['link'] = link
+        if original_event.get("longitude", None):
+            dictionary['longitude'] = original_event['longitude']
+        if original_event.get("latitude", None):
+            dictionary['latitude'] = original_event['latitude']
+        dictionary["ids"] = original_event.get("ids", {})
         return dictionary  # returns the json as a python dictionary
     except (json.JSONDecodeError, TypeError):
         return None

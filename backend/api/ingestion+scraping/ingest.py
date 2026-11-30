@@ -4,7 +4,7 @@ import os
 from backend.api.models.event import TogatherEvent
 from .database import SessionLocal
 from sqlalchemy.dialects.postgresql import insert
-from sqlalchemy import func
+from sqlalchemy import func, or_
 from datetime import date
 from dateutil.relativedelta import relativedelta
 
@@ -63,43 +63,42 @@ def ingest():
             if longitude:
                 longitude = float(longitude)
 
-            description = event.get("description")
-            link = None
-            if description:
-                words = description.split()
-                for word in words:
-                    if "http" in word:
-                        link = word
+            city = address.get("addressLocality", None)
+            if city and city != 'Toronto': # if event not in toronto, no need to add it.
+                continue
 
             values.append(
                 {
                     "id": event.get("@id"),
                     "name": event.get("name"),
-                    "description": description,
+                    "description": event.get("description"),
                     "startdate": event.get("startDate"),
                     "enddate": event.get("endDate"),
                     "locationname": location.get("name"),
                     "locationaddress": address.get("streetAddress", None),
-                    "city": address.get("addressLocality", None),
+                    "city": city,
                     "locationpostalcode": address.get("postalCode", None),
                     "latitude": latitude,
                     "longitude": longitude,
-                    "link": link,
+                    "url": event.get("url"),
+                    "updateddate": func.current_date()
                 }
             )
-
+        columns_distinct = ["name", "description", "startdate", "enddate", "locationname", "locationaddress", "city", \
+                    "locationpostalcode", "latitude", "longitude", "url"]
+        columns = columns_distinct + ["updateddate"]
         with SessionLocal() as session:
             if values:
                 stmt = (insert(TogatherEvent).values(values))
+                update = or_(*[
+                            getattr(TogatherEvent, c).is_distinct_from(stmt.excluded[c])
+                            for c in columns_distinct
+                        ])
                 stmt = stmt.on_conflict_do_update(
                     index_elements=["id"],
+                    where=update,
                     set_={
-                        c: func.coalesce(
-                            func.nullif(getattr(TogatherEvent, c), "") if (c != "latitude" and c != "longitude") else getattr(TogatherEvent, c),
-                            func.nullif(stmt.excluded[c], "") if (c != "latitude" and c != "longitude") else stmt.excluded[c],
-                            getattr(TogatherEvent, c),
-                        )
-                        for c in ["name", "description", "startdate", "enddate", "locationname", "locationaddress", "city", "locationpostalcode", "latitude", "longitude", "link"]
+                        **{c: stmt.excluded[c] for c in columns},
                     },
                 )
                 session.execute(stmt)
