@@ -588,6 +588,7 @@ function MapPage({
                     src={closeIcon}
                     alt="Close"
                     onClick={closeEventDetails}
+                    style={{cursor: "pointer"}}
                   />
                 </div>
                 <div className="eventsSideBarScroll">

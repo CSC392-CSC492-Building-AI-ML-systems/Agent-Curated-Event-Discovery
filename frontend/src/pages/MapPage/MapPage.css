@@ -160,7 +160,8 @@
   left: -80px;
   top: 0;
   padding: 20px;
-  height: auto;
+  height: fit-content;
+  width: fit-content;
 }
 
 .floatingButton {
