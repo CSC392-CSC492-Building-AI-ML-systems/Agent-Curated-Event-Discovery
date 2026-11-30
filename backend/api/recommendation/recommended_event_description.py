@@ -55,7 +55,7 @@ def generate_description_for_recommended_event(event_id, user_id):
                    "likes": event.likes, "saves": event.saves}
         # get user preferences from database
         stmt = select(UserPreferences.age_group, UserPreferences.budget).where(UserPreferences.user_id == user_id)
-        preferences = session.execute(stmt).scalars().first()
+        preferences = session.execute(stmt).first()
         preferences = {"age_group": preferences[0], "budget": preferences[1]}
         # get the tags the user follows from database
         stmt = select(Tag.name).join(UserPreferenceTag, Tag.id == UserPreferenceTag.tag_id).where(UserPreferenceTag.user_id == user_id)
