@@ -1,7 +1,7 @@
 import TagLink from "./TagLink";
+import CalendarEventButton from "./CalendarEventButton";
 import type { EventideEvent } from "../interfaces/interfaces";
 import SaveIconFilled from '../assets/images/save-icon-filled.svg?react';
-import HeartIconFilled from '../assets/images/heart-icon-filled.svg?react';
 import { useAnalytics } from "../hooks/useAnalytics";
 
 import { formatEventDate } from "../utils/eventDate";
@@ -13,11 +13,11 @@ type Props = {
   compact?: boolean;
   saved: boolean;
   onSave: (id: number) => void;
-  liked: boolean;
-  onLike: (id: number) => void;
   onOpen: (event: EventideEvent) => void;
   // Only recommended events pass this so the reject button not on regular upcoming section events
   onReject?: (id: number) => void;
+  isRecommended?: boolean;
+  redirect: boolean;
 };
 
 export default function DiscoverEventCard({
@@ -25,20 +25,30 @@ export default function DiscoverEventCard({
   compact = false,
   saved,
   onSave,
-  liked, 
-  onLike,
   onOpen,
   onReject,
+  isRecommended,
+  redirect,
 }: Props) {
+  const { logEventClick } = useAnalytics();
   const { session } = useAuth();
   const navigate = useNavigate();
-  const { logEventClick } = useAnalytics();
-  const handleEventOpen = (event: EventideEvent) => {
-    onOpen(event);
-
+  const navigateToEvent = () => {
+    //first log the event click
     void logEventClick(Number(event.id)).catch((error) => {
       console.error("Failed to track event click:", error);
     });
+    if (isRecommended && redirect) {
+      navigate(`/events/${event.id}`, {
+        state: { origin: { path: "/discover" }, isRecommended: true },
+      });
+    } else if (redirect) {
+      navigate(`/events/${event.id}`, {
+        state: { origin: { path: "/discover" } },
+      });
+    } else {
+      onOpen(event);
+    }
   };
   const price_not_found = event.price == null
   const free = event.price == 0
@@ -48,27 +58,14 @@ export default function DiscoverEventCard({
     >
       <button
         className="event-card-open"
-        onClick={() => handleEventOpen(event)}
+        onClick={navigateToEvent}
         aria-label={`View ${event.title}`}
       >
         {event.imageUrl ? (
           <img src={event.imageUrl} alt="" loading="lazy" />
-        ) : (
-          <span className="event-image-placeholder" aria-hidden="true">
-            {!compact?
-            <div className="row tiny-gap" style={{position: "absolute", left: 10, top: 10}}>             
-              { event.eighteenPlus? 
-                <span className="pill2invert">
-                  18+
-                </span>: <></>
-              }
-              <span className="pill2" >
-                {price_not_found? "Price unavailable": free? "Free": `$${event.price}`}
-              </span>       
-            </div>: <></>}
-            ✦
-          </span>
-        )}
+        ) : compact ? (
+          <span className="event-image-placeholder" aria-hidden="true">✦</span>
+        ) : null}
         <div className="event-card-copy">
           {compact && (
             <span className="event-date">
@@ -84,8 +81,8 @@ export default function DiscoverEventCard({
           )}
         </div>
         {compact?
-        <div className="row tiny-gap" style={{position: "absolute", right: 10, bottom: 10}}>             
-          { event.eighteenPlus? 
+        <div className="row tiny-gap" style={{position: "absolute", right: 10, bottom: 10}}>
+          { event.eighteenPlus?
             <span className="pill2invert" style={{fontSize: "11px", lineHeight: "11px"}}>
               18+
             </span>: <></>
@@ -97,6 +94,12 @@ export default function DiscoverEventCard({
       </button>
       {!compact && (
         <div className="event-card-footer">
+          <div className="row tiny-gap">
+            {event.eighteenPlus && <span className="pill2invert">18+</span>}
+            <span className="pill2">
+              {price_not_found ? "Price unavailable" : free ? "Free" : `$${event.price}`}
+            </span>
+          </div>
           <span>{formatEventDate(event.startDate, event.startTimeKnown)}</span>
           <span>{event.venue.name || "Location to be announced"}</span>
           <div className="event-tags row small-gap">
@@ -107,25 +110,18 @@ export default function DiscoverEventCard({
         </div>
       )}
       <div className="event-actions">
-        <div className="event-like-wrap">
+        <div className="event-save-wrap">
           <button
-            className="event-like"
-            aria-label={`${liked ? "Unlike" : "Like"} ${event.title}`}
-            aria-pressed={liked}
-            onClick={() => {if (session?.access_token) {onLike(event.id)} else {navigate("/login")}}}
+            className="event-save"
+            aria-label={`${saved ? "Unsave" : "Save"} ${event.title}`}
+            aria-pressed={saved}
+            onClick={() => {if (session?.access_token) {onSave(event.id)} else {navigate("/login")}}}
           >
-            {liked? <HeartIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <HeartIconFilled fill="white" stroke="#f6545c" className="icon"/>}
+            {saved? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="white" stroke="#f6545c" className="icon"/>}
           </button>
-          {!compact && event.likes > 0 && <p className="mini-text">{event.likes}</p>}
+          {!compact && event.saves > 0 && <p className="mini-text">{event.saves}</p>}
         </div>
-        <button
-          className="event-save"
-          aria-label={`${saved ? "Unsave" : "Save"} ${event.title}`}
-          aria-pressed={saved}
-          onClick={() => {if (session?.access_token) {onSave(event.id)} else {navigate("/login")}}}
-        >
-          {saved? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="white" stroke="#f6545c" className="icon"/>}
-        </button>
+        <CalendarEventButton event={event} />
         {onReject && (
           <button
             className="event-save event-reject"
@@ -136,7 +132,6 @@ export default function DiscoverEventCard({
           </button>
         )}
       </div>
-      
     </article>
   );
 }

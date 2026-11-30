@@ -2,7 +2,7 @@ import requests
 from dotenv import load_dotenv
 import os
 from backend.api.models.event import TogatherEvent
-from .database import SessionLocal
+from backend.api.db.database_sync import SessionLocal
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy import func, or_
 from datetime import date
@@ -132,15 +132,6 @@ def fetch_page(after=None):
     response.raise_for_status()
 
     return response.json()
-def view_changes():
-    after = None
-    while True:
-        data = fetch_page(after)
-        print(f"page {page_number}")
-        
-        events = data.get("items", [])
-    
-        page_number += 1
 
 if __name__ == "__main__":
     ingest()
