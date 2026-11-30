@@ -792,6 +792,15 @@ label {
   font-size: 25px !important;
   gap: 5px;
 }
+
+.event-recommended-reason {
+  color: var(--accent);
+  font-style: italic;
+}
+.event-recommended-reason-container {
+  width: calc(100% - 90px);
+}
+
 .event-card-large .event-actions {
   right: 20px;
   top: 20px;
@@ -832,8 +841,12 @@ label {
 
 .event-card-large .event-card-open {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 1fr;
   gap: 12px 18px;
+}
+/* The image column only exists when there is an image to put in it. */
+.event-card-large .event-card-open:has(img) {
+  grid-template-columns: 240px 1fr;
 }
 
 .event-card-large img,
@@ -1178,4 +1191,5 @@ input:checked + .slider:before {
 
 .mini-text {
   font-size: 10px;
+  margin-top: -2px;
 }
