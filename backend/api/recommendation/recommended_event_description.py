@@ -51,8 +51,7 @@ def generate_description_for_recommended_event(event_id, user_id):
         # will add it if recommendation algorithm takes it into consideration
         event = {"id": event.id, "name": event.name, "description": event.description,
                    "startdate": event.startdate, "enddate": event.enddate, "price": event.price,
-                   "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks,
-                   "likes": event.likes, "saves": event.saves}
+                   "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks, "saves": event.saves}
         # get user preferences from database
         stmt = select(UserPreferences.age_group, UserPreferences.budget).where(UserPreferences.user_id == user_id)
         preferences = session.execute(stmt).first()
@@ -66,7 +65,7 @@ def generate_description_for_recommended_event(event_id, user_id):
         recently_saved_events = [{"id": event.id, "name": event.name, "description": event.description,
                    "startdate": event.startdate, "enddate": event.enddate, "price": event.price,
                    "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks,
-                   "likes": event.likes, "saves": event.saves} for event in recently_saved_events]
+                   "saves": event.saves} for event in recently_saved_events]
         # get the 5 most clicked events by the user where last clicked was in the past month
         one_month_ago = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
         stmt = (
@@ -87,7 +86,7 @@ def generate_description_for_recommended_event(event_id, user_id):
                                   "startdate": event.startdate, "enddate": event.enddate, "price": event.price,
                                   "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags],
                                   "clicks": event.clicks,
-                                  "likes": event.likes, "saves": event.saves} for event in recently_clicked_events]
+                                  "saves": event.saves} for event in recently_clicked_events]
         # get the usernames of the friends who have saved the event instead of the number
         stmt = (
             select(UserProfile.username)
