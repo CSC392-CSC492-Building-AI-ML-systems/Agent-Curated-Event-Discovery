@@ -2,7 +2,7 @@ from ..db.database_sync import SessionLocal
 from sqlalchemy import select, func, union_all, literal, extract, text, or_
 from sqlalchemy.orm import selectinload
 from ..models.event import Event, Tag, Venue
-from ..models.user_actions import EventLiked, EventSaved
+from ..models.user_actions import EventSaved
 from ..models.analytics import EventClicked, EventPopular, EventTrending
 from ..models.preferences import UserPreferences, UserPreferenceTag
 from ..models.friendships import Friendship
