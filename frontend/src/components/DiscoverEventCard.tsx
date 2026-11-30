@@ -52,6 +52,7 @@ export default function DiscoverEventCard({
   };
   const price_not_found = event.price == null
   const free = event.price == 0
+  const recommendationExists = event.recommendation ? true : false
   return (
     <article
       className={`event-card ${compact ? "event-card-compact" : "event-card-large"}`}
@@ -86,7 +87,7 @@ export default function DiscoverEventCard({
             </span>
           )}
           {<h3>{event.title}</h3>}
-          {!compact && <p>{event.description}</p>}
+          {!compact && <p>{isRecommended && recommendationExists ? event.recommendation : event.description}</p>}
           {compact && (
             <span className="event-location">
               {event.venue.name || "Location to be announced"}

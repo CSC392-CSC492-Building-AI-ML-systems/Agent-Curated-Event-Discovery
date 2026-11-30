@@ -7,6 +7,7 @@ from ..models.user_actions import EventSaved
 from ..models.analytics import EventClicked, EventPopular, EventTrending
 from ..models.preferences import UserPreferences
 from ..models.recommendations import UserRecommendedEvent
+from .recommended_event_description import generate_description_for_recommended_event
 from typesafe_sdk import TypeSafeClient, Score
 
 def update_trends(number: int = 50) -> None:
@@ -302,12 +303,17 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
         print(f"ranked: {ranked}")
         session.execute(delete(UserRecommendedEvent).where(UserRecommendedEvent.user_id == USER_ID))
         for event in ranked:
-            stmt = insert(UserRecommendedEvent).values(user_id=USER_ID, event_id = event["id"])
+            # call helper function to generate description and insert that into the database as well
+            try:
+                description = generate_description_for_recommended_event(event["id"], USER_ID)
+                stmt = insert(UserRecommendedEvent).values(user_id=USER_ID, event_id = event["id"], description=description)
+            except Exception as e:
+                stmt = insert(UserRecommendedEvent).values(user_id=USER_ID, event_id=event["id"])
             session.execute(stmt)
         session.commit()
 
 if __name__ == "__main__":
-    USER_ID = "6a383d0b-7fbf-481d-877a-607fb78fa8a2"
+    USER_ID = "3954c72a-307e-4e17-bd12-87aaf17513ad"
     insert_recommendations_for_user(USER_ID)
 
     # Run update_trends() daily, to update event_popular and event_trending tables
