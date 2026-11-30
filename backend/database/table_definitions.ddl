@@ -88,6 +88,14 @@ CREATE TABLE IF NOT EXISTS user_recommended_events (
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
 );
 
+CREATE TABLE togatherevent_to_event (
+  togathereventid TEXT NOT NULL,
+  eventid         INTEGER NOT NULL,
+  PRIMARY KEY (togathereventid),
+  FOREIGN KEY (togathereventid) REFERENCES togatherevent(id) ON DELETE CASCADE,
+  FOREIGN KEY (eventid) REFERENCES event(id) ON DELETE CASCADE
+);
+
 CREATE TABLE IF NOT EXISTS event_trending (
 	event_id INTEGER NOT NULL,
 	score FLOAT NOT NULL,
