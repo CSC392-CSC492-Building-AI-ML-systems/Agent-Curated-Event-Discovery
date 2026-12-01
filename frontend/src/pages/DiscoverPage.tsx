@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import TagLink from "../components/TagLink";
 import { Header } from "../components/NavBar";
@@ -7,6 +7,7 @@ import DiscoverEventCard from "../components/DiscoverEventCard";
 import EventDetails from "../components/EventDetails";
 import EventRequestState from "../components/EventRequestState";
 import ForYouSection from "../components/ForYouSection";
+import TagsDropdown from "../components/TagsDropdown";
 import type { EventideEvent, EventPageProps } from "../interfaces/interfaces";
 import "./DiscoverPage.css";
 import filterEvents from "../utils/filterEvents";
@@ -43,18 +44,6 @@ export default function DiscoverPage({
   const [selected, setSelected] = useState<EventideEvent | null>(null);
   const [tab, setTab] = useState<DiscoverTab>("overview");
   const [now] = useState(() => Date.now());
-  const tagsRef = useRef<HTMLDetailsElement>(null);
-
-  /* Close the dropdown if the user clicks outside the toggle */
-  useEffect(() => {
-    const closeOnOutside = (event: PointerEvent) => {
-      if (tagsRef.current && !tagsRef.current.contains(event.target as Node)) {
-        tagsRef.current.open = false;
-      }
-    };
-    document.addEventListener("pointerdown", closeOnOutside);
-    return () => document.removeEventListener("pointerdown", closeOnOutside);
-  }, []);
   const { track } = useSearchTracking(search);
 
   useEffect(() => {
@@ -161,35 +150,11 @@ export default function DiscoverPage({
               </select>
             </label>
 
-            <details ref={tagsRef} className="discover-tags-dropdown">
-              <summary>Tags{tags.length ? ` · ${tags.length}` : ""}</summary>
-              <div
-                className="discover-tags-menu"
-                role="group"
-                aria-label="Filter by topic"
-              >
-                {allTags.map((tag) => {
-                  const checked = tags.some((t) => t.id === tag.id);
-                  return (
-                    <label key={tag.id}>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() =>
-                          setBrowse((prev) => ({
-                            ...prev,
-                            tags: checked
-                              ? prev.tags.filter((t) => t.id !== tag.id)
-                              : [...prev.tags, tag],
-                          }))
-                        }
-                      />
-                      #{tag.name}
-                    </label>
-                  );
-                })}
-              </div>
-            </details>
+            <TagsDropdown
+              allTags={allTags}
+              selectedTags={tags}
+              setBrowse={setBrowse}
+            />
 
             <label>
               Price
