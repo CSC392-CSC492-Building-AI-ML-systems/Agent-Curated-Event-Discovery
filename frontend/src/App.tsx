@@ -15,7 +15,7 @@ import { PreferencesProvider, usePreferences } from "./contexts/PreferencesConte
 import { SavedEventsProvider } from "./contexts/SavedEventsContext";
 import useEvents, { useEventsSaved } from "./hooks/useEvents";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
-import type { BrowseState, EventideTag } from "./interfaces/interfaces";
+import type { BrowseState } from "./interfaces/interfaces";
 import { eventSaved } from "./api/user_actions";
 import { createClient } from "./lib/supabase/client";
 import { ApiError } from "./api/client";
@@ -54,15 +54,8 @@ function EventRoutes() {
   const savedInfo = useEventsSaved(session?.access_token?? null);
   
   
-  const [followed, setFollowed] = useState<EventideTag[]>([]);
   const [browse, setBrowse] = useState<BrowseState>(INITIAL_FILTERS);
 
-  const onFollow = (tag: EventideTag) =>
-    setFollowed((current) =>
-      current.some((selectedTag) => selectedTag.id === tag.id)
-        ? current.filter((value) => value.id !== tag.id)
-        : [...current, tag],
-    );
   const storageKey = session ? `eventide:saved:${session.user.id}` : null;
   const [saved, setSaved] = useState<number[]>(() => {
     try {
@@ -108,8 +101,6 @@ function EventRoutes() {
     events,
     saved,
     onSave,
-    followed,
-    onFollow,
     loading,
     error,
     retry,
@@ -121,8 +112,6 @@ function EventRoutes() {
     events,
     saved,
     onSave,
-    followed,
-    onFollow,
     loadingSaved: savedInfo.loading,
     errorSaved: savedInfo.error,
     retrySaved: savedInfo.retry,

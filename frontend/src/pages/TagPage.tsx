@@ -9,11 +9,8 @@ import "./DiscoverPage.css";
 import useTagPageData from "../hooks/useTagPageData";
 
 export default function TagPage({
-  events,
   saved,
   onSave,
-  followed,
-  onFollow,
 }: EventPageProps) {
   const { tagId: tagIdParam } = useParams();
   const location = useLocation();
@@ -44,9 +41,6 @@ export default function TagPage({
       (Date.parse(b.startDate || "") || 0),
   );
 
-  const isFollowing =
-    currentTag !== null && followed.some((tag) => tag.id === currentTag.id);
-
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [currentTag]);
@@ -69,16 +63,6 @@ export default function TagPage({
               ← <span>{returnLabel}</span>
             </button>
             <h1>#{currentTag?.name}</h1>
-            {currentTag && (
-              <button
-                className={`pill ${isFollowing ? "active" : ""}`}
-                aria-pressed={isFollowing}
-                aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${currentTag?.name}`}
-                onClick={() => onFollow(currentTag!)}
-              >
-                {isFollowing ? "Following" : "Follow"}
-              </button>
-            )}
             <span className="tag-page-count" role="status">
               {matches.length} {matches.length === 1 ? "event" : "events"}
             </span>

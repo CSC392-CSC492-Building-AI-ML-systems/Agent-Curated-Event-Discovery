@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import TagLink from "../components/TagLink";
 import { Header } from "../components/NavBar";
 import SearchBar from "../components/SearchBar";
 import DiscoverEventCard from "../components/DiscoverEventCard";
@@ -28,7 +27,6 @@ export default function DiscoverPage({
   events,
   saved,
   onSave,
-  followed,
   browse,
   setBrowse,
   loading,
@@ -327,45 +325,6 @@ export default function DiscoverPage({
                 </section>
               )}
 
-              {tab === "overview" && !query && (
-                <section aria-labelledby="discover-following">
-                  <h2 id="discover-following">
-                    Following{" "}
-                    <span className="discover-tags">
-                      {followed.map((tag) => (
-                        <TagLink key={tag.id} tag={tag} />
-                      ))}
-                    </span>
-                  </h2>
-                  {followed.length ? (
-                    followed.map((tag) => {
-                      const matches = visible.filter((event) =>
-                        event.tags.some((eventTag) => eventTag.id == tag.id),
-                      );
-
-                      return (
-                        matches.length > 0 && (
-                          <div key={tag.name}>
-                            <h3 className="discover-topic-heading">
-                              <TagLink tag={tag} />
-                            </h3>
-                            <div className="discover-grid">
-                              {matches
-                                .slice(0, 3)
-                                .map((event) => renderCard(event, true))}
-                            </div>
-                          </div>
-                        )
-                      );
-                    })
-                  ) : (
-                    <p className="discover-empty">
-                      Open a tag on an event and follow it to see its events
-                      here.
-                    </p>
-                  )}
-                </section>
-              )}
             </>
           )}
         </main>
