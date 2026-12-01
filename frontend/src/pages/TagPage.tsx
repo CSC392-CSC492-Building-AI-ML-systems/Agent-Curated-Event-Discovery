@@ -35,11 +35,15 @@ export default function TagPage({
     retry,
   } = useTagPageData(tagId);
 
-  const matches = [...tagEvents].sort(
-    (a, b) =>
-      (Date.parse(a.startDate || "") || 0) -
-      (Date.parse(b.startDate || "") || 0),
-  );
+  // Only show upcoming events
+  const now = Date.now();
+  const matches = [...tagEvents]
+    .filter((event) => !event.startDate || Date.parse(event.startDate) >= now)
+    .sort(
+      (a, b) =>
+        (Date.parse(a.startDate || "") || 0) -
+        (Date.parse(b.startDate || "") || 0),
+    );
 
   useEffect(() => {
     window.scrollTo(0, 0);
