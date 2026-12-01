@@ -316,6 +316,10 @@ h1 {
   gap: 10px;
 }
 
+.med-gap {
+  gap: 20px;
+}
+
 .justify-end {
   justify-content: flex-end;
   width: 100%;

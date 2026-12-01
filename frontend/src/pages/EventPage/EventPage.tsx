@@ -125,15 +125,11 @@ export default function EventPage({ saved, onSave }: Props) {
             <p>Event not found.</p>
           ) : (
             <>
-              <div className="event-page-hero">
-                {event.imageUrl ? (
+              {event.imageUrl ? 
+                <div className="event-page-hero">
                   <img src={event.imageUrl} alt="" />
-                ) : (
-                  <div className="event-page-placeholder" aria-hidden="true">
-                    ✦
-                  </div>
-                )}
-              </div>
+                </div>: <div></div>
+              }
 
               <div className="event-page-content">
                 <div className="event-page-primary">
@@ -230,7 +226,7 @@ export default function EventPage({ saved, onSave }: Props) {
                       aria-pressed={saved.includes(event.id)}
                       onClick={() => onSave(event.id)}
                     > 
-                      {saved.includes(event.id)? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="white" stroke="#f6545c" className="icon"/>}
+                      {saved.includes(event.id)? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="transparent" stroke="#f6545c" className="icon"/>}
                       {saved.includes(event.id) ? "Saved" : "Save event"}
                     </button>
                     {isRecommended && (
