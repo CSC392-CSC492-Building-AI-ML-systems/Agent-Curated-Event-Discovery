@@ -282,10 +282,21 @@ def rank(events: list[dict], user_id: str, number: int) -> list[dict]:
     user_events = []
     user_preferences = []
     with SessionLocal() as session:
-        user_tag_scores = session.execute(get_tag_scores(user_id)).all()
+        sub = get_tag_scores(user_id).subquery()
+        user_tag_scores = session.execute(
+            select(Tag.name, sub.c.score)
+            .join(sub, sub.c.id == Tag.id)
+            .order_by(sub.c.score.desc(), sub.c.id)
+        ).all()
         for tag in user_tag_scores:
             user_tags.append({"tag": tag[0], "score": tag[1]})
-        user_event_scores = session.execute(get_event_scores(user_id)).all()
+
+        sub = get_event_scores(user_id).subquery()
+        user_event_scores = session.execute(
+            select(Event.description, sub.c.score)
+            .join(sub, sub.c.event_id == Event.id)
+            .order_by(sub.c.score.desc(), sub.c.event_id)
+        ).all()
         for event in user_event_scores:
             user_tags.append({"description": event[0], "score": event[1]})
 
@@ -345,9 +356,10 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
         rows = session.scalars(select(Event).options(selectinload(Event.tags)).where(Event.id.in_([event["id"] for event in event_scores]))).all()
         events = [{"id": event.id, "name": event.name, "description": event.description,
                         "startdate": event.startdate, "enddate": event.enddate, "price": event.price,
-                        "eighteenplus": event.eighteenplus, "tags": event.tags, "clicks": event.clicks,
+                        "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks,
                         "saves": event.saves
                         } for event in rows]
+        print(f"events: {events}")
         ranked = rank(events, USER_ID, number=num_ranked)
         print(f"ranked: {ranked}")
         session.execute(delete(UserRecommendedEvent).where(UserRecommendedEvent.user_id == USER_ID))
