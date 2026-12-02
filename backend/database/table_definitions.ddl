@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS user_recommended_events (
 	description TEXT,
 	reason TEXT,
 	reason_detail TEXT,
+	rank_position INTEGER,
 	PRIMARY KEY(user_id, event_id),
 	FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE

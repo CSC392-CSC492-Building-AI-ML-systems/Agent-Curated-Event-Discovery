@@ -404,13 +404,15 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
         session.execute(delete(UserRecommendedEvent).where(
             UserRecommendedEvent.user_id == user_id, UserRecommendedEvent.rejected.is_(False)
         ))
-        for event in ranked:
+        for position, event in enumerate(ranked, start=1):
             # call helper function to generate description and insert that into the database as well
             try:
                 description = generate_description_for_recommended_event(event["id"], user_id)
-                stmt = insert(UserRecommendedEvent).values(user_id=user_id, event_id = event["id"], description=description)
-            except Exception as e:
-                stmt = insert(UserRecommendedEvent).values(user_id=user_id, event_id=event["id"])
+            except Exception:
+                description = None
+            stmt = insert(UserRecommendedEvent).values(
+                user_id=user_id, event_id=event["id"], rank_position=position, description=description
+            )
             session.execute(stmt.on_conflict_do_nothing())
         if requested_at is not None:
             refresh.completed_at = func.clock_timestamp()

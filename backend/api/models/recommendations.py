@@ -14,6 +14,7 @@ class UserRecommendedEvent(Base):
     description: Mapped[str | None] = mapped_column(Text)
     reason: Mapped[str | None] = mapped_column(Text)
     reason_detail: Mapped[str | None] = mapped_column(Text)
+    rank_position: Mapped[int | None]
 
 
 class RecommendationRefresh(Base):

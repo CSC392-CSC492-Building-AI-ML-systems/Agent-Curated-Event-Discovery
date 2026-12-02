@@ -117,7 +117,7 @@ async def get_recommended_events(
         .join(UserRecommendedEvent, UserRecommendedEvent.event_id == Event.id)
         .options(selectinload(Event.tags), selectinload(Event.organizer_obj), selectinload(Event.venue_obj))
         .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.rejected.is_(False))
-        .order_by(Event.id)
+        .order_by(UserRecommendedEvent.rank_position.asc().nulls_last(), Event.id)
     )
     
 
