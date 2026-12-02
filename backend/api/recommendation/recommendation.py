@@ -360,6 +360,7 @@ def rank(events: list[dict], user_id: str, number: int) -> list[dict]:
                     scores.append((event["id"], score.score))
     except Exception as e:
         print(f"An error occurred while scoring events: {e}")
+        raise
     sorted_scores = sorted(scores, key=lambda x: x[1], reverse=True)[:number]
     results = []
     for score in sorted_scores:
@@ -378,11 +379,13 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
     events = []
     with SessionLocal() as session:
         rows = session.scalars(select(Event).options(selectinload(Event.tags)).where(Event.id.in_([event["id"] for event in event_scores]))).all()
+        by_id = {event.id: event for event in rows}
+        ordered_rows = [by_id[item["id"]] for item in event_scores if item["id"] in by_id]
         events = [{"id": event.id, "name": event.name, "description": event.description,
                         "startdate": event.startdate, "enddate": event.enddate,
                         "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks,
                         "saves": event.saves
-                        } for event in rows]
+                        } for event in ordered_rows]
         print(f"events: {events}")
         ranked = rank(events, user_id, number=num_ranked)
         print(f"ranked: {ranked}")
