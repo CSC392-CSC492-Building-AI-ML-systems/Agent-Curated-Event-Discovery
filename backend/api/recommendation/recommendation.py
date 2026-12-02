@@ -1,3 +1,4 @@
+from datetime import datetime
 from uuid import UUID
 
 from ..models.friendships import Friendship
@@ -11,7 +12,7 @@ from ..models.event import Event, Tag, Venue
 from ..models.user_actions import EventSaved
 from ..models.analytics import EventClicked, EventPopular, EventTrending
 from ..models.preferences import UserPreferences, UserPreferenceTag
-from ..models.recommendations import UserRecommendedEvent
+from ..models.recommendations import RecommendationRefresh, UserRecommendedEvent
 from .recommended_event_description import generate_description_for_recommended_event
 from typesafe_sdk import TypeSafeClient, Score
 
@@ -370,7 +371,12 @@ def rank(events: list[dict], user_id: str, number: int) -> list[dict]:
         results.append(result)
     return results
 
-def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ranked: int=10) -> None:
+class RefreshSuperseded(Exception):
+    pass
+
+
+def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ranked: int=10,
+                                    *, requested_at: datetime | None = None) -> None:
     """
     Get <number> of ranked, top recommendations for the user <user_id>.
     Populate the recommended_events table in PostgreSQL accordingly.
@@ -389,6 +395,12 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
         print(f"events: {events}")
         ranked = rank(events, user_id, number=num_ranked)
         print(f"ranked: {ranked}")
+        if requested_at is not None:
+            refresh = session.scalar(select(RecommendationRefresh).where(
+                RecommendationRefresh.user_id == user_id
+            ).with_for_update())
+            if refresh is None or refresh.requested_at != requested_at:
+                raise RefreshSuperseded()
         session.execute(delete(UserRecommendedEvent).where(
             UserRecommendedEvent.user_id == user_id, UserRecommendedEvent.rejected.is_(False)
         ))
@@ -400,6 +412,8 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
             except Exception as e:
                 stmt = insert(UserRecommendedEvent).values(user_id=user_id, event_id=event["id"])
             session.execute(stmt.on_conflict_do_nothing())
+        if requested_at is not None:
+            refresh.completed_at = func.clock_timestamp()
         session.commit()
 
 if __name__ == "__main__":

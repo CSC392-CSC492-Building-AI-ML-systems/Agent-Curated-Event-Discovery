@@ -1,7 +1,9 @@
 import logging
+from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -13,7 +15,7 @@ from ..models.event import Event, Tag, Venue
 
 from ..models.preferences import UserPreferences, UserPreferenceTag
 from ..models.user_actions import EventSaved
-from ..models.recommendations import UserRecommendedEvent
+from ..models.recommendations import RecommendationRefresh, UserRecommendedEvent
 from ..schemas.preferences import PreferencesResponse, PreferencesUpdate
 from ..schemas.user_actions import SaveUpdate, SaveResponse
 from ..utils.auth import get_current_user
@@ -128,6 +130,36 @@ async def get_recommended_events(
         recommended_events.append(temp)
 
     return recommended_events
+
+
+@router.get("/me/recommended-events/refresh")
+async def get_refresh_times(
+    response: Response, user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> dict[str, datetime | None]:
+    response.headers["Cache-Control"] = "private, no-store"
+    row = await db.get(RecommendationRefresh, UUID(user["sub"]))
+    return {"requested_at": row.requested_at if row else None, "completed_at": row.completed_at if row else None}
+
+
+@router.post("/me/recommended-events/refresh", status_code=204, response_class=Response)
+async def refresh_recommendations(
+    user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    from ..recommendation.recommendation import RefreshSuperseded, insert_recommendations_for_user
+
+    requested = insert(RecommendationRefresh).values(user_id=UUID(user["sub"]), requested_at=func.clock_timestamp())
+    requested_at = await db.scalar(requested.on_conflict_do_update(
+        index_elements=[RecommendationRefresh.user_id], set_={"requested_at": func.clock_timestamp()}
+    ).returning(RecommendationRefresh.requested_at))
+    await db.commit()
+    try:
+        await run_in_threadpool(insert_recommendations_for_user, user["sub"], requested_at=requested_at)
+    except RefreshSuperseded:
+        raise HTTPException(status_code=409, detail="A newer refresh was requested") from None
+    except Exception:
+        logger.exception("Recommendation refresh failed")
+        raise HTTPException(status_code=500, detail="Unable to refresh recommendations; please retry") from None
+    return Response(status_code=204)
 
 
 @router.put("/me/recommended-events/{event_id}/rejected")

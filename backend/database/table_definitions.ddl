@@ -109,3 +109,9 @@ CREATE TABLE IF NOT EXISTS event_popular (
 	updated_at DATE DEFAULT CURRENT_DATE,
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS public.recommendation_refresh (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ
+);
