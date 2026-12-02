@@ -10,7 +10,7 @@ from sqlalchemy.dialects.postgresql import insert
 from ..models.event import Event, Tag, Venue
 from ..models.user_actions import EventSaved
 from ..models.analytics import EventClicked, EventPopular, EventTrending
-from ..models.preferences import UserPreferences
+from ..models.preferences import UserPreferences, UserPreferenceTag
 from ..models.recommendations import UserRecommendedEvent
 from .recommended_event_description import generate_description_for_recommended_event
 from typesafe_sdk import TypeSafeClient, Score
@@ -120,11 +120,17 @@ def get_tag_scores(user_id: str, number: int=None) -> any:
     Return a SQL query that retrieves those tag scores.
     """
     event_scores = get_event_scores(user_id).subquery("event_scores")
-    tag_scores = (
-        select(Tag, func.sum(event_scores.c.score).label("score"))
+    signals = union_all(
+        select(Tag.id, event_scores.c.score)
+        .select_from(Event)
         .join(Event.tags)
-        .join(event_scores, event_scores.c.event_id == Event.id)
-        .group_by(Tag.id)
+        .join(event_scores, event_scores.c.event_id == Event.id),
+        select(UserPreferenceTag.tag_id, literal(2))
+        .where(UserPreferenceTag.user_id == user_id),
+    ).subquery("tag_signals")
+    tag_scores = (
+        select(signals.c.id, func.sum(signals.c.score).label("score"))
+        .group_by(signals.c.id)
         .subquery("tag_scores")
     )
     max_score = func.max(tag_scores.c.score).over()
@@ -154,6 +160,9 @@ def retrieve(user_id: str, number: int=50, location: int=None) -> list[dict]:
     filtered_events = (
         select(Event)
         .where(Event.enddate >= func.now(), Event.startdate < func.now() + text(f"INTERVAL '{INTERVAL} days'"))
+        .where(Event.id.not_in(select(UserRecommendedEvent.event_id).where(
+            UserRecommendedEvent.user_id == user_id, UserRecommendedEvent.rejected.is_(True)
+        )))
     )
     if location:
         filtered_events = filtered_events.join(Event.venue_obj).where(
@@ -171,6 +180,7 @@ def retrieve(user_id: str, number: int=50, location: int=None) -> list[dict]:
     with SessionLocal() as session:
         stmt = (select(func.count()).select_from(EventClicked).where(EventClicked.user_id==user_id))
         total_interactions = session.execute(stmt).scalar()
+        budget = session.scalar(select(UserPreferences.budget).where(UserPreferences.user_id == user_id))
 
     normalized_tag_scores = get_tag_scores(user_id).subquery("normalized_tag_scores")
     event_tag_scores = (
@@ -220,8 +230,15 @@ def retrieve(user_id: str, number: int=50, location: int=None) -> list[dict]:
     popularity_score = func.coalesce(EventPopular.score, 0)
     trending_score = func.coalesce(EventTrending.score, 0)
     days_until = (func.extract("epoch", Event.startdate - func.now(),) / 86400.0)
-    recency_score = func.power(0.5, days_until / HALF_LIFE_DAYS)
-    price_score = func.greatest(1 - Event.price*0.1, 0)
+    recency_score = func.power(0.5, func.greatest(days_until, 0) / HALF_LIFE_DAYS)
+    ceilings = {"free": 0, "under_25": 25, "25_to_50": 50, "50_to_100": 100, "100_to_200": 200}
+    price_score = literal(0.5)
+    if budget in ceilings or budget == "over_200":
+        fit = 1.0
+        if budget in ceilings:
+            cap = ceilings[budget]
+            fit = case((Event.price <= cap, 1.0), else_=cap / func.nullif(Event.price, 0))
+        price_score = case((or_(Event.price.is_(None), Event.price < 0), 0.5), else_=fit)
 
     if total_interactions > 10:
         total_score = (tag_score*WEIGHTS["tag"] + popularity_score*WEIGHTS["popularity"] + social_score*WEIGHTS["social"] +
@@ -280,13 +297,14 @@ def rank(events: list[dict], user_id: str, number: int) -> list[dict]:
     scores = [] #tuples, (id, score)
     user_tags = []
     user_events = []
-    user_preferences = []
+    user_preferences = {}
     with SessionLocal() as session:
         sub = get_tag_scores(user_id).subquery()
         user_tag_scores = session.execute(
             select(Tag.name, sub.c.score)
             .join(sub, sub.c.id == Tag.id)
             .order_by(sub.c.score.desc(), sub.c.id)
+            .limit(10)
         ).all()
         for tag in user_tag_scores:
             user_tags.append({"tag": tag[0], "score": tag[1]})
@@ -296,15 +314,21 @@ def rank(events: list[dict], user_id: str, number: int) -> list[dict]:
             select(Event.description, sub.c.score)
             .join(sub, sub.c.event_id == Event.id)
             .order_by(sub.c.score.desc(), sub.c.event_id)
+            .limit(10)
         ).all()
         for event in user_event_scores:
-            user_tags.append({"description": event[0], "score": event[1]})
+            user_events.append({"description": event[0], "score": event[1]})
 
-        stmt = select(UserPreferences.age_group, UserPreferences.budget).where(UserPreferences.user_id == user_id)
+        selected_interests = session.scalars(
+            select(Tag.name).join(UserPreferenceTag, UserPreferenceTag.tag_id == Tag.id)
+            .where(UserPreferenceTag.user_id == user_id).order_by(Tag.name)
+        ).all()
+        stmt = select(UserPreferences.age_group).where(UserPreferences.user_id == user_id)
         preferences = session.execute(stmt).first()
-        user_preferences = {"age_group": preferences[0], "budget": preferences[1]}
+        if preferences is not None:
+            user_preferences = {"age_group": preferences[0]}
 
-    user_details = {"top_tags": user_tags, "top_events": user_events, "preferences": user_preferences}
+    user_details = {"selected_interests": selected_interests, "top_tags": user_tags, "top_events": user_events, "preferences": user_preferences}
 
     try:
         client = TypeSafeClient()
@@ -355,26 +379,28 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
     with SessionLocal() as session:
         rows = session.scalars(select(Event).options(selectinload(Event.tags)).where(Event.id.in_([event["id"] for event in event_scores]))).all()
         events = [{"id": event.id, "name": event.name, "description": event.description,
-                        "startdate": event.startdate, "enddate": event.enddate, "price": event.price,
+                        "startdate": event.startdate, "enddate": event.enddate,
                         "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks,
                         "saves": event.saves
                         } for event in rows]
         print(f"events: {events}")
-        ranked = rank(events, USER_ID, number=num_ranked)
+        ranked = rank(events, user_id, number=num_ranked)
         print(f"ranked: {ranked}")
-        session.execute(delete(UserRecommendedEvent).where(UserRecommendedEvent.user_id == USER_ID))
+        session.execute(delete(UserRecommendedEvent).where(
+            UserRecommendedEvent.user_id == user_id, UserRecommendedEvent.rejected.is_(False)
+        ))
         for event in ranked:
             # call helper function to generate description and insert that into the database as well
             try:
-                description = generate_description_for_recommended_event(event["id"], USER_ID)
-                stmt = insert(UserRecommendedEvent).values(user_id=USER_ID, event_id = event["id"], description=description)
+                description = generate_description_for_recommended_event(event["id"], user_id)
+                stmt = insert(UserRecommendedEvent).values(user_id=user_id, event_id = event["id"], description=description)
             except Exception as e:
-                stmt = insert(UserRecommendedEvent).values(user_id=USER_ID, event_id=event["id"])
-            session.execute(stmt)
+                stmt = insert(UserRecommendedEvent).values(user_id=user_id, event_id=event["id"])
+            session.execute(stmt.on_conflict_do_nothing())
         session.commit()
 
 if __name__ == "__main__":
-    USER_ID = "3954c72a-307e-4e17-bd12-87aaf17513ad"
+    USER_ID = "424f090b-0cd2-4cd0-844e-2bb79e044922"
     insert_recommendations_for_user(USER_ID)
 
     # Run update_trends() daily, to update event_popular and event_trending tables
