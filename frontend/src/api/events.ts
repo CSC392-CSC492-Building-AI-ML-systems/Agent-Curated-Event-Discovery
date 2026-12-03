@@ -1,5 +1,5 @@
 import { getJson } from "./client";
-import type { ApiEvent, GetEventsOptions, RequestOptions } from "./types";
+import type { ApiEvent, GetEventsOptions } from "./types";
 
 export function getEvents({
   skip,

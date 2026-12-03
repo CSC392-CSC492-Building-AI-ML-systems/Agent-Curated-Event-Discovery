@@ -56,7 +56,7 @@ export default function EventPage({ saved, onSave }: Props) {
   const location = useLocation();
   const navigate = useNavigate();
   const origin = location.state?.origin;
-  const { session, loading: checkingSession } = useAuth();
+  const { session } = useAuth();
   const [isRejected, setIsRejected] = useState(false);
   const [isRejecting, setIsRejecting] = useState(false);
   const [rejectNotification, setRejectNotification] = useState("");
