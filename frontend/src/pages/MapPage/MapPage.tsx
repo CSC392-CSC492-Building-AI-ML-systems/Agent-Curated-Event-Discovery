@@ -89,7 +89,6 @@ function MapPage({
   const [userLocation, setUserLocation] = useState<MapCenter | null>(null); //this is the user's actual location from their browser data
   const [listOpen, setListOpen] = useState<boolean>(true);
   const [infoOpen, setInfoOpen] = useState<boolean>(false);
-  console.log(`visible:${JSON.stringify(visible)}`);
 
   const userLocationElement = document.createElement("div");
   const markerInner = document.createElement("div");
@@ -314,9 +313,6 @@ function MapPage({
           });
           const ids = features[0].properties.ids;
 
-          console.log(
-            `selectedClusterId.current: ${selectedClusterId.current}`,
-          );
           //set the unclustered-multi or unclustered-point that was previously selected to deselected.
           if (selectedClusterId.current !== null) {
             map.setFeatureState(
@@ -355,9 +351,6 @@ function MapPage({
             layers: ["unclustered-point"],
           });
 
-          console.log(
-            `selectedClusterId.current: ${selectedClusterId.current}`,
-          );
           //set the unclustered-multi or unclustered-point that was previously selected to deselected.
           if (selectedClusterId.current !== null) {
             map.setFeatureState(
@@ -446,21 +439,16 @@ function MapPage({
     const eventInfo = new Map();
     const features = [];
     for (const event of visible) {
-      console.log(`event: ${JSON.stringify(event)}`);
       const coorsStr = JSON.stringify([event.longitude, event.latitude]);
-      console.log(`coors: ${coorsStr}`);
       if (!eventCount.has(coorsStr)) {
-        console.log(`eventCount does not have coors`);
         eventCount.set(coorsStr, 1);
         eventInfo.set(coorsStr, [event]);
       } else {
-        console.log(`eventCount has coors`);
         const count = eventCount.get(coorsStr);
         eventCount.set(coorsStr, count + 1);
         eventInfo.get(coorsStr).push(event);
       }
     }
-    console.log(`eventCount: ${JSON.stringify(eventCount)}`);
     for (const [coorsStr, count] of eventCount) {
       const events = eventInfo.get(coorsStr);
       const coors = JSON.parse(coorsStr);
@@ -564,9 +552,6 @@ function MapPage({
                         right: (infoOpen ? 376 : 0) + (listOpen ? 376 : 0),
                       },
                     });
-                    console.log(
-                      `set user location: ${JSON.stringify(userLocation)}`,
-                    );
                   }}
                 >
                   <img className="icon" src={targetIcon} alt="" />
