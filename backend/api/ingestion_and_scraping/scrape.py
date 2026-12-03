@@ -109,47 +109,11 @@ def scrape():
                         except Exception as e:
                             print(result)
                             print(e)
+                            return -1
             except Exception as e:
                 print(url)
                 print(e)
+                return -1
 
 if __name__ == "__main__":
     scrape()
-    # with SessionLocal() as session:
-    #     stmt = select(TogatherEvent).where(
-    #         TogatherEvent.id=='https://staging.toronto.togather.foundation/events/01M6WP1KK8J7MHJQPZ2BDGM67X'
-    #     )
-    # event = session.execute(stmt).scalars().first()
-    # url = event.url
-
-    # grouped_events = {}
-    
-    # key = (event.name, event.description, event.locationname)
-    # if key not in grouped_events:
-    #     grouped_events[key] = {"ids": [],
-    #                             "name": event.name,
-    #                             "description": event.description,
-    #                             "locationname": event.locationname,
-    #                             "locationaddress": event.locationaddress,
-    #                             "locationpostalcode": event.locationpostalcode,
-    #                             "longitude": event.longitude,
-    #                             "latitude": event.latitude,
-    #                             "url": event.url,
-    #                             "dates": []}
-    # grouped_events[key]["ids"].append(event.id)
-    # date_pair = {"startdate": event.startdate, "enddate": event.enddate}
-    # if date_pair not in grouped_events[key]["dates"]:
-    #     grouped_events[key]["dates"].append(date_pair)
-    # event = list(grouped_events.values())[0]
-    # print(f"event: {event}")
-    # print(f"url: {url}")
-    # try:
-    #     fetch_response = bb.fetch_api.create(url=url, format='markdown', allow_redirects=True)
-    #     print(f"response: {fetch_response}")
-    #     if fetch_response.status_code == 200:
-    #         cleaned_event = enhance_description(event, fetch_response.content, url)
-    #         if cleaned_event is not None:
-    #             print(f"cleaned_event: {cleaned_event}")
-    # except Exception as e:
-    #     print(url)
-    #     print(e)
