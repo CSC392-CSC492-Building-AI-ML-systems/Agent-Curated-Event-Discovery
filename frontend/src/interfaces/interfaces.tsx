@@ -87,8 +87,6 @@ export type EventPageProps = EventRequestProps & {
   events: EventideEvent[];
   saved: number[];
   onSave: (id: number) => void;
-  followed: EventideTag[];
-  onFollow: (tag: EventideTag) => void;
   browse: BrowseState;
   setBrowse: React.Dispatch<React.SetStateAction<BrowseState>>;
 };

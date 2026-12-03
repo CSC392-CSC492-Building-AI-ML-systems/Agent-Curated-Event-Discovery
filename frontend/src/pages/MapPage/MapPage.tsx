@@ -56,7 +56,6 @@ function MapPage({
   events,
   saved,
   onSave,
-  followed,
   loading,
   error,
   retry,
