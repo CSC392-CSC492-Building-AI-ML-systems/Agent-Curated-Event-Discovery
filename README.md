@@ -1,5 +1,14 @@
 # The App
-**Deployed Link**: <url\>
+**Deployed Link**: [Eventide](https://eventide-ivory.vercel.app/)
+
+To test our application, check out the app at this URL. Local run instructions are provided below, but you'll have to contact a group
+member for the API keys.
+
+Note that analytics features are required for the recommendation algorithm to work.
+
+If you have an analytics blocker or ad blocker enabled, these requests may be blocked. The app itself still works, but the personalization
+and AI recommendation features will not. You can check whether this is the case by going to your browser's developer tools and checking
+whether analytics requests are returning `ERR_BLOCKED_BY_CLIENT`.
 
 
 ## About Eventide
@@ -12,6 +21,9 @@ Discover page. Users who sign in benefit from additional features such as person
 **React + Vite** frontend, a **Python FastAPI** backend, **Supabase (Postgres/PostGIS)** database, and **Supabase Auth**.
 
 ## User flow
+
+For testing, verify the following flow:
+
 1. Sign up / log in
 2. Onboarding: pick your age group, budget, and interest tags.
 3. Browse **Discover**: the Home, Trending, For You, and Upcoming / All Events tabs, with
@@ -19,7 +31,14 @@ Discover page. Users who sign in benefit from additional features such as person
 4. **Save** events (bookmark) and **add them to your calendar** (the `+` button).
 5. Watch **For You** (personalized) and **Trending** (most-saved) update as you
    interact with the app build-up your taste profile.
-6. Get **notifications** for upcoming saved events, and **export** or
+
+   Recommendations update every 10 minutes, up to a maximum of 50 updates per day. You will recieve an initial set of recommendations after onboarding.
+   After you have built a bigger taste profile, 20 interactions are required to trigger the algorithm.
+
+   These thresholds are in place to save tokens and AI/API usage. If these thresholds are too long for testing,
+   contact a group member and we can see about lowering them or running the algorithm manually.
+   
+7. Get **notifications** for upcoming saved events, and **export** or
    **subscribe** to your calendar.
 
 ## Main Features
