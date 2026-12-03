@@ -30,5 +30,15 @@
         "service": "frontend"
       }
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/events",
+      "schedule": "0 3 * * *"
+    },
+    {
+      "path": "/api/cron/trending",
+      "schedule": "0 4 * * *"
+    }
   ]
 }
