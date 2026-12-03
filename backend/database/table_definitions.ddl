@@ -83,6 +83,7 @@ CREATE TABLE IF NOT EXISTS user_recommended_events (
 	description TEXT,
 	reason TEXT,
 	reason_detail TEXT,
+	rank_position INTEGER,
 	PRIMARY KEY(user_id, event_id),
 	FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
@@ -108,4 +109,10 @@ CREATE TABLE IF NOT EXISTS event_popular (
 	score FLOAT NOT NULL,
 	updated_at DATE DEFAULT CURRENT_DATE,
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS public.recommendation_refresh (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ
 );
