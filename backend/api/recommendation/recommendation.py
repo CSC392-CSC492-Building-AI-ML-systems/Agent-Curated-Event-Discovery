@@ -458,7 +458,7 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
                             } for event in ordered_rows]
             # print(f"events: {events}")
             ranked = rank(events, user_id, number=num_ranked)
-            # print(f"ranked: {ranked}")
+            print(f"ranked: {ranked}")
             refresh = None
             if requested_at is not None:
                 refresh = session.scalar(select(RecommendationRefresh).where(

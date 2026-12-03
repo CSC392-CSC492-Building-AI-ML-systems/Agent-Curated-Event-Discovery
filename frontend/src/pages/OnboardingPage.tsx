@@ -33,16 +33,17 @@ function waitForCuration(milliseconds: number, signal: AbortSignal): Promise<voi
   });
 }
 type Step = "welcome" | typeof STEPS[number] | "saving" | "complete";
-const TITLES: Record<Step, string> = {
+const TITLES: Record<Step, string | string[]> = {
   welcome: "Let’s get started on finding events that match you.",
   age: "What is your age group?",
   budget: "How much do you usually spend per event?",
   interests: "What are you interested in?",
-  saving: "Curating events for you",
+  saving: ["Saving preferences", "Curating events for you", "Almost done"],
   complete: "Curation complete!",
 };
 
 function OnboardingShell({ children }: { children: ReactNode }) {
+  
   return <div className="signup-page onboarding-page">
     <header className="signup-nav"><EventideLogo /></header>
     <main className="onboarding-main" aria-label="User onboarding">{children}</main>
@@ -56,6 +57,7 @@ export default function OnboardingPage() {
   if (auth.loading || (auth.session && profile.loading && !profile.preferences)) {
     return <OnboardingShell><section className="onboarding-panel onboarding-notice" role="status">Loading your preferences…</section></OnboardingShell>;
   }
+  
   if (!auth.session) return <OnboardingShell><section className="onboarding-panel onboarding-notice">
     <h1>Sign in to personalise your events.</h1>
     {auth.error && <div role="alert"><p>{auth.error}</p><button className="pill" onClick={auth.retry}>Retry</button></div>}
@@ -77,7 +79,9 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   catalogue: ReturnType<typeof useTags>;
   onSaved: (preferences: Preferences, userId: string) => void;
 }) {
+  
   const [step, setStep] = useState<Step>(initial.onboarding_completed ? "age" : "welcome");
+  console.log(`step: ${step}`);
   const [ageGroup, setAgeGroup] = useState<AgeGroup | null>(initial.age_group);
   const [budget, setBudget] = useState<Budget | null>(initial.budget);
   const [interests, setInterests] = useState<number[]>(initial.interest_tag_ids);
@@ -162,18 +166,23 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
             <div className="onboarding-welcome">
               <h1 id="onboarding-welcome">{TITLES.welcome}</h1>
             </div>
-          ) : step === "saving" || step === "complete" ? (
+          ) : step === "saving" ? (
             <div key={step} className={`onboarding-finish onboarding-finish-${step}`} role="status">
-              <h1 id={`onboarding-${step}`} ref={heading} tabIndex={-1}>
-                {TITLES[step]}
-                {step === "saving" && <span className="onboarding-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>}
-              </h1>
-              {step === "complete" && <>
-                <p>Your events are waiting for you in Discover.</p>
-                <Link className="pill onboarding-continue active" to="/" replace>Explore</Link>
-              </>}
+              <span className="onboarding-curating-text" aria-live="polite">
+                {TITLES[step].map((title, index) => (
+                  <h1 key={index}>{title}<span className="onboarding-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></h1>
+                ))}
+              </span>
             </div>
-          ) : (
+          ) : step === "complete"? (
+            <>
+            <div key={step} className={`onboarding-finish onboarding-finish-${step}`} role="status">
+              <h1 id={`onboarding-${step}`} ref={heading} tabIndex={-1}/>
+            </div>
+            <p>Your events are waiting for you in Discover.</p>
+            <Link className="pill onboarding-continue active" to="/" replace>Explore</Link>
+            </>
+          )  : (
             <div className="onboarding-step">
               <div className="onboarding-progress" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={stepIndex + 1} aria-valuetext={`Step ${stepIndex + 1} of ${STEPS.length}`}>
                 <span style={{ width: `${((stepIndex + 1) / STEPS.length) * 100}%` }} />
