@@ -1,8 +1,9 @@
 import logging
+from datetime import datetime
 from uuid import UUID
-from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -13,10 +14,10 @@ from ..db.database import get_db
 from ..models.event import Event, Tag, Venue
 
 from ..models.preferences import UserPreferences, UserPreferenceTag
-from ..models.user_actions import EventLiked, EventSaved
-from ..models.recommendations import UserRecommendedEvent
+from ..models.user_actions import EventSaved
+from ..models.recommendations import RecommendationRefresh, UserRecommendedEvent
 from ..schemas.preferences import PreferencesResponse, PreferencesUpdate
-from ..schemas.user_actions import LikeOrSaveUpdate, LikeOrSaveResponse
+from ..schemas.user_actions import SaveUpdate, SaveResponse
 from ..utils.auth import get_current_user
 from ..utils.constructors import build_event
 
@@ -75,7 +76,7 @@ async def put_preferences(
         unknown = sorted(set(payload.interest_tag_ids) - set(result.scalars().all()))
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown interest tag IDs: {unknown}")
-        
+
         values = {
             "age_group": payload.age_group,
             "budget": payload.budget,
@@ -111,15 +112,54 @@ async def get_recommended_events(
     db: AsyncSession = Depends(get_db),
 ):
     rec_events = await db.execute(
-        select(Event, func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"))
+        select(Event, func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"), UserRecommendedEvent.description, UserRecommendedEvent.reason, UserRecommendedEvent.reason_detail)
         .join(Event.venue_obj)
         .join(UserRecommendedEvent, UserRecommendedEvent.event_id == Event.id)
         .options(selectinload(Event.tags), selectinload(Event.organizer_obj), selectinload(Event.venue_obj))
         .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.rejected.is_(False))
-        .order_by(Event.id)
+        .order_by(UserRecommendedEvent.rank_position.asc().nulls_last(), Event.id)
     )
+    
 
-    return [build_event(event, coordinates_geojson) for event, coordinates_geojson in rec_events.all()]
+    recommended_events = []
+    for event, coordinates_geojson, description, reason, reason_detail in rec_events.all():
+        temp = build_event(event, coordinates_geojson)
+        temp["recommendation"] = description
+        temp["reason"] = reason
+        temp["reason_detail"] = reason_detail
+        recommended_events.append(temp)
+
+    return recommended_events
+
+
+@router.get("/me/recommended-events/refresh")
+async def get_refresh_times(
+    response: Response, user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+) -> dict[str, datetime | None]:
+    response.headers["Cache-Control"] = "private, no-store"
+    row = await db.get(RecommendationRefresh, UUID(user["sub"]))
+    return {"requested_at": row.requested_at if row else None, "completed_at": row.completed_at if row else None}
+
+
+@router.post("/me/recommended-events/refresh", status_code=204, response_class=Response)
+async def refresh_recommendations(
+    user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db),
+):
+    from ..recommendation.recommendation import RefreshSuperseded, insert_recommendations_for_user
+
+    requested = insert(RecommendationRefresh).values(user_id=UUID(user["sub"]), requested_at=func.clock_timestamp())
+    requested_at = await db.scalar(requested.on_conflict_do_update(
+        index_elements=[RecommendationRefresh.user_id], set_={"requested_at": func.clock_timestamp()}
+    ).returning(RecommendationRefresh.requested_at))
+    await db.commit()
+    try:
+        await run_in_threadpool(insert_recommendations_for_user, user["sub"], requested_at=requested_at)
+    except RefreshSuperseded:
+        raise HTTPException(status_code=409, detail="A newer refresh was requested") from None
+    except Exception:
+        logger.exception("Recommendation refresh failed")
+        raise HTTPException(status_code=500, detail="Unable to refresh recommendations; please retry") from None
+    return Response(status_code=204)
 
 
 @router.put("/me/recommended-events/{event_id}/rejected")
@@ -149,92 +189,7 @@ async def reject_recommended_event(
     return {"event_id": event_id, "rejected": True}
 
 
-# USER LIKES AND SAVES
-@router.get("/me/likes")
-async def get_likes(
-    skip: int = Query(0, ge=0),
-    limit: int = Query(50, ge=1, le=100),
-    user: dict = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    result = await db.execute(
-        select(Event,
-            func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"))
-        .select_from(EventLiked)
-        .join(EventLiked.event_obj)
-        .join(Event.venue_obj)
-        .options(selectinload(Event.tags), selectinload(Event.organizer_obj), selectinload(Event.venue_obj))
-        .where(EventLiked.user_id == UUID(user["sub"]))
-        .order_by(EventLiked.timestamp.desc(), Event.id)
-        .offset(skip)
-        .limit(limit)
-    )
-
-    rows = result.all()
-    return [
-            build_event(event, coordinates_geojson)
-            for event, coordinates_geojson in rows
-        ]
-
-@router.put("/me/like", response_model=LikeOrSaveResponse)
-async def put_like(
-    payload: LikeOrSaveUpdate,
-    user: dict = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-        db.add(EventLiked(user_id=UUID(user["sub"]), event_id=payload.id))
-        await db.flush() #raise integrity error if alr liked
-        await db.execute(
-            update(Event)
-            .where(Event.id == payload.id)
-            .values(likes=Event.likes + 1)
-        )
-        await db.commit()
-    except HTTPException:
-        await db.rollback()
-        raise
-    except IntegrityError:
-        await db.rollback()
-        raise HTTPException(status_code=422, detail="Error liking event, please reload")
-    except SQLAlchemyError:
-        await db.rollback()
-        raise HTTPException(status_code=500, detail="Unable to like event; please retry") from None
-
-    return LikeOrSaveResponse(message="Successfully liked", id=payload.id)
-
-@router.delete("/me/like", response_model=LikeOrSaveResponse)
-async def delete_like(
-    payload: LikeOrSaveUpdate,
-    user: dict = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    try:
-            res = await db.execute(
-                delete(EventLiked).where(
-                    EventLiked.user_id == UUID(user["sub"]),
-                    EventLiked.event_id == payload.id,
-                )
-            )
-            if res.rowcount:
-                await db.execute(
-                    update(Event)
-                    .where(Event.id == payload.id)
-                    .values(likes=Event.likes - 1)
-                )
-            await db.commit()
-    except HTTPException:
-        await db.rollback()
-        raise
-    except IntegrityError:
-        await db.rollback()
-        raise HTTPException(status_code=422, detail="Error unliking event, please reload")
-    except SQLAlchemyError:
-        await db.rollback()
-        raise HTTPException(status_code=500, detail="Unable to unlike event; please retry") from None
-
-    return LikeOrSaveResponse(message="Successfully unliked", id=payload.id)
-
+# USER SAVES
 @router.get("/me/saves")
 async def get_saves(
     skip: int = Query(0, ge=0),
@@ -261,9 +216,9 @@ async def get_saves(
             for event, coordinates_geojson in rows
         ]
 
-@router.put("/me/save", response_model=LikeOrSaveResponse)
+@router.put("/me/save", response_model=SaveResponse)
 async def put_save(
-    payload: LikeOrSaveUpdate,
+    payload: SaveUpdate,
     user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -287,11 +242,11 @@ async def put_save(
         await db.rollback()
         raise HTTPException(status_code=500, detail="Unable to save event; please retry") from None
 
-    return LikeOrSaveResponse(message="Successfully saved", id=payload.id)
+    return SaveResponse(message="Successfully saved", id=payload.id)
 
-@router.delete("/me/save", response_model=LikeOrSaveResponse)
+@router.delete("/me/save", response_model=SaveResponse)
 async def delete_save(
-    payload: LikeOrSaveUpdate,
+    payload: SaveUpdate,
     user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -319,4 +274,4 @@ async def delete_save(
         await db.rollback()
         raise HTTPException(status_code=500, detail="Unable to unsave event; please retry") from None
 
-    return LikeOrSaveResponse(message="Successfully unsaved", id=payload.id)
+    return SaveResponse(message="Successfully unsaved", id=payload.id)

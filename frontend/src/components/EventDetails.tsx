@@ -7,33 +7,28 @@ import { useNavigate } from "react-router-dom";
 import closeIcon from "../assets/images/close-icon.svg";
 import SaveIcon from '../assets/images/save-icon.svg?react';
 import SaveIconFilled from '../assets/images/save-icon-filled.svg?react';
-import HeartIcon from '../assets/images/heart-icon.svg?react';
-import HeartIconFilled from '../assets/images/heart-icon-filled.svg?react';
 
 export default function EventDetails({
   event,
   saved,
   onSave,
-  liked,
-  onLike,
   onReject,
   onClose,
   popup = true,
-  style,
+  compact,
 }: {
   event: EventideEvent;
   saved: boolean;
   onSave: (id: number) => void;
-  liked: boolean;
-  onLike: (id: number) => void;
   // Only recommended events pass this, so the reject button stays off other events.
   onReject?: (id: number) => void;
   onClose: () => void;
   popup?: boolean;
   style?: React.CSSProperties;
+  compact?: boolean;
 }) {
+  console.log(`onClose: ${onClose}`)
   const dialog = useRef<HTMLDialogElement>(null);
-
   const navigate = useNavigate();
   const navigateToEvent = () => {
       navigate(`/events/${event.id}`, { state: { origin: { path: "/discover" } } });
@@ -58,16 +53,7 @@ export default function EventDetails({
           <TagLink key={tag.id} tag={tag} onNavigate={onClose} />
         ))}
       </div>
-      <div className="row small-gap">
-        <button
-          type="button"
-          className="pill"
-          aria-pressed={liked}
-          onClick={() => onLike(event.id)}
-          style={{display: "flex", justifyContent: "center", alignItems: "center", gap: "10px"}}
-        >
-          {liked? <HeartIconFilled height="20px" width="20px"/>: <HeartIcon height="20px" width="20px"/> }<p style={{margin: 0}}>{liked ? "Liked" : "Like event"}</p>
-        </button>
+      <div className="column small-gap">
         <button
           type="button"
           className="pill"
@@ -103,7 +89,7 @@ export default function EventDetails({
 
   if (!popup) {
     return (
-      <div className="discover-dialog" style={style}>
+      <div className={`discover-dialog ${compact? "compact": ""}`}>
         {content}
       </div>
     );
@@ -120,7 +106,6 @@ export default function EventDetails({
           onClose();
         }
       }}
-      style={style}
     >
       <button
         type="button"

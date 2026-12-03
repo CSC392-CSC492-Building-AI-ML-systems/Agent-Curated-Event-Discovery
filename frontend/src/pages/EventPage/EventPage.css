@@ -67,6 +67,7 @@
 .event-page-hero {
   width: 100%;
   height: clamp(280px, 36vw, 450px);
+  margin-bottom: 36px;
   overflow: hidden;
 
   border: 1px solid #f5d5db;
@@ -99,7 +100,6 @@
   grid-template-columns: minmax(0, 1fr) 340px;
   align-items: start;
   gap: 40px;
-  margin-top: 36px;
 }
 
 .event-page-primary {
@@ -267,6 +267,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  gap: 5px; 
 
   width: 100%;
   min-height: 48px;

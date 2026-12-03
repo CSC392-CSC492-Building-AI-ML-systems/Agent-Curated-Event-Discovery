@@ -316,27 +316,13 @@ h1 {
   gap: 10px;
 }
 
+.med-gap {
+  gap: 20px;
+}
+
 .justify-end {
   justify-content: flex-end;
   width: 100%;
-}
-
-.floatingButtonContainer {
-  position: absolute;
-  top: 30px;
-  right: 30px;
-}
-
-.floatingButton {
-  height: auto;
-  width: 40px;
-  height: 40px;
-  justify-content: center;
-  align-items: center;
-  display: flex;
-  background: var(--bg);
-  border-radius: 50px;
-  box-shadow: 1px 1px 10px 0 rgb(0, 0, 0, 0.2);
 }
 
 .searchAndFilters {
@@ -792,6 +778,15 @@ label {
   font-size: 25px !important;
   gap: 5px;
 }
+
+.event-recommended-reason {
+  color: var(--accent);
+  font-style: italic;
+}
+.event-recommended-reason-container {
+  width: calc(100% - 90px);
+}
+
 .event-card-large .event-actions {
   right: 20px;
   top: 20px;
@@ -801,13 +796,13 @@ label {
   top: 5px;
 }
 
-.event-like-wrap {
+.event-save-wrap {
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
 }
-.event-save, .event-like{
+.event-save{
   border: 0;
   line-height: 1;
   background: none;
@@ -818,7 +813,7 @@ label {
   padding: 0;
 }
 
-:is(.event-like, .event-save)[aria-pressed="false"]:is(:hover, :focus-visible):not(:disabled) svg {
+:is(.event-save)[aria-pressed="false"]:is(:hover, :focus-visible):not(:disabled) svg {
   fill: #ffe3e6;
 }
 
@@ -832,8 +827,12 @@ label {
 
 .event-card-large .event-card-open {
   display: grid;
-  grid-template-columns: 240px 1fr;
+  grid-template-columns: 1fr;
   gap: 12px 18px;
+}
+/* The image column only exists when there is an image to put in it. */
+.event-card-large .event-card-open:has(img) {
+  grid-template-columns: 240px 1fr;
 }
 
 .event-card-large img,
@@ -1075,7 +1074,9 @@ label {
   border-radius: 40px;
   background-color: rgba(0, 0, 0, 0.7);
   box-shadow: 1px 1px 10px rgba(150, 150, 150, 0.2);
-
+  justify-content: center;
+  align-items: center;
+  
   opacity: 0;
   pointer-events: none;
   transform: translate(-50%, 100%);
@@ -1176,4 +1177,5 @@ input:checked + .slider:before {
 
 .mini-text {
   font-size: 10px;
+  margin-top: -2px;
 }

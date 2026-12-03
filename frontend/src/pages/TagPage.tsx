@@ -9,13 +9,8 @@ import "./DiscoverPage.css";
 import useTagPageData from "../hooks/useTagPageData";
 
 export default function TagPage({
-  events,
   saved,
   onSave,
-  liked, 
-  onLike,
-  followed,
-  onFollow,
 }: EventPageProps) {
   const { tagId: tagIdParam } = useParams();
   const location = useLocation();
@@ -40,14 +35,15 @@ export default function TagPage({
     retry,
   } = useTagPageData(tagId);
 
-  const matches = [...tagEvents].sort(
-    (a, b) =>
-      (Date.parse(a.startDate || "") || 0) -
-      (Date.parse(b.startDate || "") || 0),
-  );
-
-  const isFollowing =
-    currentTag !== null && followed.some((tag) => tag.id === currentTag.id);
+  // Only show upcoming events
+  const now = Date.now();
+  const matches = [...tagEvents]
+    .filter((event) => !event.startDate || Date.parse(event.startDate) >= now)
+    .sort(
+      (a, b) =>
+        (Date.parse(a.startDate || "") || 0) -
+        (Date.parse(b.startDate || "") || 0),
+    );
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -71,16 +67,6 @@ export default function TagPage({
               ← <span>{returnLabel}</span>
             </button>
             <h1>#{currentTag?.name}</h1>
-            {currentTag && (
-              <button
-                className={`pill ${isFollowing ? "active" : ""}`}
-                aria-pressed={isFollowing}
-                aria-label={`${isFollowing ? "Unfollow" : "Follow"} ${currentTag?.name}`}
-                onClick={() => onFollow(currentTag!)}
-              >
-                {isFollowing ? "Following" : "Follow"}
-              </button>
-            )}
             <span className="tag-page-count" role="status">
               {matches.length} {matches.length === 1 ? "event" : "events"}
             </span>
@@ -111,8 +97,6 @@ export default function TagPage({
                         event={event}
                         saved={saved.includes(event.id)}
                         onSave={onSave}
-                        liked={liked.includes(event.id)}
-                        onLike={onLike}
                         onOpen={setSelected}
                         redirect={true}
                       />
@@ -135,8 +119,6 @@ export default function TagPage({
             event={selected}
             saved={saved.includes(selected.id)}
             onSave={onSave}
-            liked={liked.includes(selected.id)}
-            onLike={onLike}
             onClose={() => setSelected(null)}
           />
         )}

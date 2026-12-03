@@ -1,18 +1,23 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import TagLink from "../components/TagLink";
 import { Header } from "../components/NavBar";
 import SearchBar from "../components/SearchBar";
 import DiscoverEventCard from "../components/DiscoverEventCard";
 import EventDetails from "../components/EventDetails";
 import EventRequestState from "../components/EventRequestState";
 import ForYouSection from "../components/ForYouSection";
+import TagsDropdown from "../components/TagsDropdown";
 import type { EventideEvent, EventPageProps } from "../interfaces/interfaces";
 import "./DiscoverPage.css";
 import filterEvents from "../utils/filterEvents";
-import TagFilters from "../components/TagFilters";
 import { useSearchTracking } from "../hooks/useSearchTracking";
 import { INITIAL_FILTERS, MAX_PRICE, MIN_PRICE } from "../interfaces/constants";
+import { useAuth } from "../contexts/AuthContext";
+
+const TRENDING_COUNT = 25;  // Change to modify the maximum number of trending events displayed
+const STRIP_LIMIT = 15;  // 15 events displayed before "-> More" button
+
+type DiscoverTab = "overview" | "trending" | "foryou" | "all";
 
 const handlePosition = (value: number, maxPrice: number) => {
   const pct = (value - MIN_PRICE) / (maxPrice - MIN_PRICE);
@@ -23,33 +28,34 @@ export default function DiscoverPage({
   events,
   saved,
   onSave,
-  liked,
-  onLike,
-  followed,
   browse,
   setBrowse,
   loading,
   error,
   retry,
 }: EventPageProps) {
-  
+  const { session } = useAuth();
   const { search, range, sort, tags } = browse;
   const location = useLocation();
   const [tempMin, setTempMin] = useState(MIN_PRICE)
   const [tempMax, setTempMax] = useState(MAX_PRICE)
   const [maxPrice, setMaxPrice] = useState(MAX_PRICE)
   const [selected, setSelected] = useState<EventideEvent | null>(null);
+  const [tab, setTab] = useState<DiscoverTab>("overview");
   const [now] = useState(() => Date.now());
   const { track } = useSearchTracking(search);
 
   useEffect(() => {
     let updatedMaxPrice = 0;
-    for (const event of events){
-      if (event.price && event.price > updatedMaxPrice){
-        updatedMaxPrice = event.price;
+    if (events.length > 0){
+      for (const event of events){
+        if (event.price && event.price > updatedMaxPrice){
+          updatedMaxPrice = event.price;
+        }
       }
+      setMaxPrice(updatedMaxPrice);
+      setTempMax(updatedMaxPrice)
     }
-    setMaxPrice(updatedMaxPrice);
   }, [events]);
 
   useEffect(() => {
@@ -70,6 +76,15 @@ export default function DiscoverPage({
 
   const visible = filterEvents(events, browse, now);
 
+  const trending = visible
+    .filter(
+      (event) =>
+        event.saves >= 1 &&
+        (!event.startDate || Date.parse(event.startDate) >= now),
+    )
+    .sort((a, b) => b.saves - a.saves)
+    .slice(0, TRENDING_COUNT);
+
   const renderCard = (event: EventideEvent, compact = false) => (
     <DiscoverEventCard
       key={event.id}
@@ -77,11 +92,24 @@ export default function DiscoverPage({
       compact={compact}
       saved={saved.includes(event.id)}
       onSave={onSave}
-      liked={liked.includes(event.id)}
-      onLike={onLike}
       onOpen={setSelected}
       redirect={true}
     />
+  );
+
+  const renderStrip = (list: EventideEvent[], more: DiscoverTab) => (
+    <div className="discover-strip">
+      {list.slice(0, STRIP_LIMIT).map((event) => renderCard(event))}
+      {list.length > STRIP_LIMIT && (
+        <button
+          type="button"
+          className="discover-more"
+          onClick={() => setTab(more)}
+        >
+          → More
+        </button>
+      )}
+    </div>
   );
 
   return (
@@ -120,6 +148,13 @@ export default function DiscoverPage({
                 <option value="title">Title A–Z</option>
               </select>
             </label>
+
+            <TagsDropdown
+              allTags={allTags}
+              selectedTags={tags}
+              setBrowse={setBrowse}
+            />
+
             <label>
               Price
               <div className="column small-gap" style={{width: "120px"}}>
@@ -157,107 +192,137 @@ export default function DiscoverPage({
               </Link>
             </div>
           </div>
-          <div
-            className="discover-topics"
-            role="group"
-            aria-label="Filter by topic"
-          >
-            <TagFilters
-              allTags={allTags}
-              selectedTags={tags}
-              setBrowse={setBrowse}
-            />
+
+          <div className="discover-tabs" role="tablist" aria-label="Discover sections">
+            {(
+              [
+                ["overview", "Home"],
+                ["trending", "Trending"],
+                session && ["foryou", "For You"],
+                ["all", range === "all-dates" ? "All Events" : "Upcoming"],
+              ] as [DiscoverTab, string][]
+            ).filter(Boolean)
+            .map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={tab === key}
+                className={`discover-tab ${tab === key ? "active" : ""}`}
+                onClick={() => setTab(key)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
 
-          <ForYouSection saved={saved} onSave={onSave} liked={liked} onLike={onLike} />  {/*Need to display the star and its current state*/}
-          <EventRequestState loading={loading} error={error} retry={retry} />
+          <EventRequestState loading={loading} error={error} retry={retry}/>
 
           {!loading && !error && (
             <>
-              <section aria-labelledby="discover-upcoming">
-                <div className="discover-section-heading">
-                  <h2 id="discover-upcoming">
-                    {query
-                      ? `Results for “${search.trim()}”`
-                      : range === "all-dates"
-                        ? "All events"
-                        : "Upcoming"}
+              {(tab === "overview" || tab === "trending") && (
+                <section aria-labelledby="discover-trending">
+                  <h2 id="discover-trending">
+                    Trending <span>✦ Most saved</span>
                   </h2>
-
-                  <span role="status">
-                    {visible.length} {visible.length === 1 ? "event" : "events"}
-                  </span>
-                </div>
-
-                {visible.length > 0 ? (
-                  <div className="discover-list">
-                    {visible.map((event) => renderCard(event))}
-                  </div>
-                ) : (
-                  <div className="discover-empty">
-                    <h3>
-                      {events.length
-                        ? "No events match"
-                        : "No events available"}
-                    </h3>
-
-                    <p>
-                      {events.length
-                        ? "Try a wider date range, a different search, or fewer topics."
-                        : "There are no events to display yet."}
-                    </p>
-
-                    <button
-                      className="pill"
-                      onClick={() => {
-                        setBrowse(INITIAL_FILTERS);
-                      }}
-                    >
-                      Browse all events
-                    </button>
-                  </div>
-                )}
-              </section>
-
-              {!query && (
-                <section aria-labelledby="discover-following">
-                  <h2 id="discover-following">
-                    Following{" "}
-                    <span className="discover-tags">
-                      {followed.map((tag) => (
-                        <TagLink key={tag.id} tag={tag} />
-                      ))}
-                    </span>
-                  </h2>
-                  {followed.length ? (
-                    followed.map((tag) => {
-                      const matches = visible.filter((event) =>
-                        event.tags.some((eventTag) => eventTag.id == tag.id),
-                      );
-
-                      return (
-                        matches.length > 0 && (
-                          <div key={tag.name}>
-                            <h3 className="discover-topic-heading">
-                              <TagLink tag={tag} />
-                            </h3>
-                            <div className="discover-grid">
-                              {matches
-                                .slice(0, 3)
-                                .map((event) => renderCard(event, true))}
-                            </div>
-                          </div>
-                        )
-                      );
-                    })
+                  {trending.length > 0 ? (
+                    tab === "overview" ? (
+                      renderStrip(trending, "trending")
+                    ) : (
+                      <div className="discover-list">
+                        {trending.map((event) => renderCard(event))}
+                      </div>
+                    )
                   ) : (
-                    <p className="discover-empty">
-                      Open a tag on an event and follow it to see its events
-                      here.
-                    </p>
+                    <div className="discover-empty">
+                      <h3>
+                        {events.length
+                          ? "No trending events match"
+                          : "No events available"}
+                      </h3>
+
+                      <p>
+                        {events.length
+                          ? "An event needs at least one save to trend. Try a wider date range, a different search, or fewer topics."
+                          : "There are no events to display yet."}
+                      </p>
+
+                      <button
+                        className="pill"
+                        onClick={() => {
+                          setBrowse(INITIAL_FILTERS);
+                        }}
+                      >
+                        Browse all events
+                      </button>
+                    </div>
                   )}
                 </section>
               )}
+
+              <div hidden={tab !== "overview" && tab !== "foryou"}>
+                <ForYouSection
+                  events={events}
+                  saved={saved}
+                  onSave={onSave}
+                  browse={browse}
+                  variant={tab === "foryou" ? "full" : "strip"}
+                  limit={STRIP_LIMIT}
+                  onMore={() => setTab("foryou")}
+                />
+              </div>
+
+              {(tab === "overview" || tab === "all") && (
+                <section aria-labelledby="discover-upcoming">
+                  <div className="discover-section-heading">
+                    <h2 id="discover-upcoming">
+                      {query
+                        ? `Results for “${search.trim()}”`
+                        : range === "all-dates"
+                          ? "All events"
+                          : "Upcoming"}
+                    </h2>
+
+                    <span role="status">
+                      {visible.length} {visible.length === 1 ? "event" : "events"}
+                    </span>
+                  </div>
+
+                  {visible.length > 0 ? (
+                    tab === "overview" ? (
+                      renderStrip(visible, "all")
+                    ) : (
+                      <div className="discover-list">
+                        {visible.map((event) => renderCard(event))}
+                      </div>
+                    )
+                  ) : (
+                    <div className="discover-empty">
+                      <h3>
+                        {events.length
+                          ? "No events match"
+                          : "No events available"}
+                      </h3>
+
+                      <p>
+                        {events.length
+                          ? "Try a wider date range, a different search, or fewer topics."
+                          : "There are no events to display yet."}
+                      </p>
+
+                      <button
+                        className="pill"
+                        onClick={() => {
+                          setBrowse(INITIAL_FILTERS);
+                        }}
+                      >
+                        Browse all events
+                      </button>
+                    </div>
+                  )}
+                </section>
+              )}
+
             </>
           )}
         </main>
@@ -266,8 +331,6 @@ export default function DiscoverPage({
             event={selected}
             saved={saved.includes(selected.id)}
             onSave={onSave}
-            liked={liked.includes(selected.id)}
-            onLike={onLike}
             onClose={() => setSelected(null)}
           />
         )}

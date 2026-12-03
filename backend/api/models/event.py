@@ -1,6 +1,6 @@
 from sqlalchemy import Boolean, Column, Date, ForeignKey, Integer, Numeric, \
     String, \
-    Table, Text, Time
+    Table, Text, Time, Float
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from datetime import date
 from decimal import Decimal
@@ -16,9 +16,15 @@ class TogatherEvent(Base):
     startdate: Mapped[str] = mapped_column(Text)
     enddate: Mapped[str] = mapped_column(Text)
     locationname: Mapped[str] = mapped_column(Text)
+    locationaddress: Mapped[str] = mapped_column(Text)
+    city: Mapped[str] = mapped_column(Text)
+    locationpostalcode: Mapped[str] = mapped_column(Text)
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    url: Mapped[str] = mapped_column(Text)
     inserteddate: Mapped[date] = mapped_column(Date)
     scrapeddate: Mapped[date] = mapped_column(Date)
-
+    updateddate: Mapped[date] = mapped_column(Date)
 
 class Venue(Base):
     __tablename__ = "venue"
@@ -76,7 +82,6 @@ class Event(Base):
     price: Mapped[Optional[Decimal]] = mapped_column(Numeric(6, 2))
     link: Mapped[str] = mapped_column(Text, nullable=False)
     eighteenplus: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    togathereventid: Mapped[str] = mapped_column(Text, nullable=False)
     clicks: Mapped[int] = mapped_column(Integer, default=0)
     venue_obj: Mapped["Venue"] = relationship(back_populates="events")
     organizer_obj: Mapped[Optional["Organizer"]] = relationship(
@@ -86,7 +91,6 @@ class Event(Base):
         secondary=event_tags,
         back_populates="events",
     )
-    likes: Mapped[int] = mapped_column(Integer)
     saves: Mapped[int] = mapped_column(Integer)
 
 
@@ -100,3 +104,9 @@ class Tag(Base):
         back_populates="tags",
     )
 
+togatherevent_to_event = Table(
+    "togatherevent_to_event",
+    Base.metadata,
+    Column("togathereventid", ForeignKey("togatherevent.id"), primary_key=True),
+    Column("eventid", ForeignKey("event.id")),
+)

@@ -7,7 +7,8 @@ import "./EventPage.css";
 import { rejectRecommendedEvent } from "../../api/recommendedEvents";
 import { useState, useEffect } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-
+import SaveIconFilled from '../../assets/images/save-icon-filled.svg?react';
+ 
 type Props = {
   saved: number[];
   onSave: (id: number) => void;
@@ -34,7 +35,7 @@ function formatDate(value: string | undefined, timeKnown = true): string {
 }
 
 function formatPrice(price: EventideEvent["price"]): string {
-  if (price == null || price === "") return "Price not listed";
+  if (price == null) return "Price not listed";
 
   const amount = Number(price);
   if (!Number.isFinite(amount)) return String(price);
@@ -53,7 +54,6 @@ export default function EventPage({ saved, onSave }: Props) {
 
   const validId = Number.isSafeInteger(id) && id > 0;
   const location = useLocation();
-  const isRecommended = location.state?.isRecommended === true;
   const navigate = useNavigate();
   const origin = location.state?.origin;
   const { session, loading: checkingSession } = useAuth();
@@ -63,36 +63,37 @@ export default function EventPage({ saved, onSave }: Props) {
 
   const token = session?.access_token;
 
-  const { event, loading, error } = useEvent(id);
+  const { event, loading, error } = useEvent(id, token);
+  const isRecommended = event?.recommendation != null;
 
   async function onReject(id: number) {
-  if (!token || isRejected || isRejecting) return;
+    if (!token || isRejected || isRejecting) return;
 
-  setIsRejecting(true);
-  setRejectNotification("");
-
-   if (!token) return;
-   try {
-    void rejectRecommendedEvent(id, token).catch(() => {});
-    setIsRejected(true);
-    setRejectNotification("Event successfully rejected");
-  } catch (error) {
-    console.error("Failed to reject event:", error);
-    setRejectNotification("Failed to reject event. Please try again.");
-  } finally {
-    setIsRejecting(false);
-  }
-}
-
-useEffect(() => {
-  if (!rejectNotification) return;
-
-  const timer = setTimeout(() => {
+    setIsRejecting(true);
     setRejectNotification("");
-  }, 3000);
 
-  return () => clearTimeout(timer);
-}, [rejectNotification]);
+    if (!token) return;
+    try {
+      void rejectRecommendedEvent(id, token).catch(() => {});
+      setIsRejected(true);
+      setRejectNotification("Event successfully rejected");
+    } catch (error) {
+      console.error("Failed to reject event:", error);
+      setRejectNotification("Failed to reject event. Please try again.");
+    } finally {
+      setIsRejecting(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!rejectNotification) return;
+
+    const timer = setTimeout(() => {
+      setRejectNotification("");
+    }, 3000);
+
+    return () => clearTimeout(timer);
+  }, [rejectNotification]);
 
   function handleBack() {
     if (origin?.path) {
@@ -124,15 +125,11 @@ useEffect(() => {
             <p>Event not found.</p>
           ) : (
             <>
-              <div className="event-page-hero">
-                {event.imageUrl ? (
+              {event.imageUrl ? 
+                <div className="event-page-hero">
                   <img src={event.imageUrl} alt="" />
-                ) : (
-                  <div className="event-page-placeholder" aria-hidden="true">
-                    ✦
-                  </div>
-                )}
-              </div>
+                </div>: <div></div>
+              }
 
               <div className="event-page-content">
                 <div className="event-page-primary">
@@ -147,7 +144,14 @@ useEffect(() => {
                   {event.eighteenPlus && (
                     <span className="event-page-age">18+ event</span>
                   )}
-
+                  {isRecommended && (
+                    <section className="event-page-section">
+                      <h2>Why we recommend this event</h2>
+                      <p className="event-page-description">
+                        {event.recommendation || "No recommendation available."}
+                      </p>
+                    </section>
+                  )}
                   <section className="event-page-section">
                     <h2>About this event</h2>
                     <p className="event-page-description">
@@ -221,37 +225,38 @@ useEffect(() => {
                       className="event-page-save"
                       aria-pressed={saved.includes(event.id)}
                       onClick={() => onSave(event.id)}
-                    >
-                      {saved.includes(event.id) ? "★ Saved" : "☆ Save event"}
+                    > 
+                      {saved.includes(event.id)? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="transparent" stroke="#f6545c" className="icon"/>}
+                      {saved.includes(event.id) ? "Saved" : "Save event"}
                     </button>
                     {isRecommended && (
-  <>
-    <button
-      type="button"
-      className="event-page-save event-page-reject"
-      aria-label={`Not interested in ${event.title}`}
-      onClick={() => onReject(event.id)}
-      disabled={isRejected || isRejecting}
-    >
-      {isRejecting
-        ? "Rejecting..."
-        : isRejected
-          ? "✓ Event rejected"
-          : "✕ Reject event"}
-    </button>
+                      <>
+                        <button
+                          type="button"
+                          className="event-page-save event-page-reject"
+                          aria-label={`Not interested in ${event.title}`}
+                          onClick={() => onReject(event.id)}
+                          disabled={isRejected || isRejecting}
+                        >
+                          {isRejecting
+                            ? "Rejecting..."
+                            : isRejected
+                              ? "✓ Event rejected"
+                              : "✕ Reject event"}
+                        </button>
 
-    {rejectNotification && (
-      <div
-        className={`event-page-notification ${
-          isRejected ? "success" : "error"
-        }`}
-        role="status"
-      >
-        {rejectNotification}
-      </div>
-    )}
-  </>
-)}
+                        {rejectNotification && (
+                          <div
+                            className={`event-page-notification ${
+                              isRejected ? "success" : "error"
+                            }`}
+                            role="status"
+                          >
+                            {rejectNotification}
+                          </div>
+                        )}
+                      </>
+                    )}
 
                     {event.link && (
                       <a

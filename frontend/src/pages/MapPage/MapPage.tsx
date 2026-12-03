@@ -14,11 +14,11 @@ import mapMarkerIcon from "../../assets/images/map-marker.svg";
 import DiscoverEventCard from "../../components/DiscoverEventCard";
 import EventDetails from "../../components/EventDetails";
 import EventRequestState from "../../components/EventRequestState";
+import TagsDropdown from "../../components/TagsDropdown";
 import filterEvents from "../../utils/filterEvents";
 import searchIcon from "../../assets/images/search-icon.svg";
 import targetIcon from "../../assets/images/target-icon.svg";
 import backIcon from "../../assets/images/back-icon.svg";
-import TagFilters from "../../components/TagFilters";
 import { useSearchTracking } from "../../hooks/useSearchTracking";
 import "./MapPage.css";
 import { MAX_PRICE, MIN_PRICE } from "../../interfaces/constants";
@@ -54,11 +54,8 @@ const eventInBounds = (
 };
 function MapPage({
   events,
-  liked,
-  onLike,
   saved,
   onSave,
-  followed,
   loading,
   error,
   retry,
@@ -590,22 +587,15 @@ function MapPage({
                     src={closeIcon}
                     alt="Close"
                     onClick={closeEventDetails}
+                    style={{cursor: "pointer"}}
                   />
                 </div>
                 <div className="eventsSideBarScroll">
                   {selectedEvent && (
                     <EventDetails
-                      style={{
-                        margin: 0,
-                        padding: 0,
-                        border: "none",
-                        background: "none",
-                        borderRadius: 0,
-                      }}
+                      compact={true}
                       popup={false}
                       event={selectedEvent}
-                      liked={liked.includes(selectedEvent.id)}
-                      onLike={onLike}
                       saved={saved.includes(selectedEvent.id)}
                       onSave={onSave}
                       onClose={closeEventDetails}
@@ -669,6 +659,11 @@ function MapPage({
                           <option value="title">Title A–Z</option>
                         </select>
                       </label>
+                      <TagsDropdown
+                        allTags={allTags}
+                        selectedTags={tags}
+                        setBrowse={setBrowse}
+                      />
                       <label>
                         Price
                         <div className="column small-gap" style={{width: "120px"}}>
@@ -696,11 +691,6 @@ function MapPage({
                           <span className="slider round"></span>
                         </label>
                       </label>
-                      <TagFilters
-                        allTags={allTags}
-                        selectedTags={tags}
-                        setBrowse={setBrowse}
-                      />
                     </div>
                   </div>
                   <div className="list">
@@ -716,8 +706,6 @@ function MapPage({
                           key={event.id}
                           event={event}
                           compact={true}
-                          liked={liked.includes(event.id)}
-                          onLike={onLike}
                           saved={saved.includes(event.id)}
                           onSave={onSave}
                           onOpen={(eventideEvent) => {
@@ -768,8 +756,6 @@ function MapPage({
                         key={event.id}
                         event={event}
                         compact={true}
-                        liked={liked.includes(event.id)}
-                        onLike={onLike}
                         saved={saved.includes(event.id)}
                         onSave={onSave}
                         onOpen={(eventideEvent) => {

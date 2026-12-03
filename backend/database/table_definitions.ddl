@@ -53,6 +53,8 @@ CREATE TABLE IF NOT EXISTS Event (
 	price DECIMAL(6, 2),
 	link TEXT NOT NULL,
 	eighteenPlus BOOLEAN NOT NULL,
+	saves INTEGER,
+	clicks INTEGER,
 	PRIMARY KEY(id),
 	FOREIGN KEY (venue) REFERENCES Venue(id) ON DELETE RESTRICT,
 	FOREIGN KEY (organizer) REFERENCES Organizer(id) ON DELETE RESTRICT
@@ -64,16 +66,6 @@ CREATE TABLE IF NOT EXISTS EventTags (
 	PRIMARY KEY(eventId, tagId),
 	FOREIGN KEY (eventId) REFERENCES Event(id) ON DELETE CASCADE,
 	FOREIGN KEY (tagId) REFERENCES Tag(id) ON DELETE CASCADE
-);
-
-
-CREATE TABLE event_liked (
-    user_id UUID NOT NULL,
-    event_id INTEGER NOT NULL,
-    timestamp TIMESTAMP NOT NULL DEFAULT now(),
-    PRIMARY KEY(user_id, event_id),
-    FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
-    FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
 );
 
 CREATE TABLE event_saved (
@@ -89,9 +81,20 @@ CREATE TABLE IF NOT EXISTS user_recommended_events (
 	event_id INTEGER NOT NULL,
 	rejected BOOLEAN NOT NULL DEFAULT FALSE,
 	description TEXT,
+	reason TEXT,
+	reason_detail TEXT,
+	rank_position INTEGER,
 	PRIMARY KEY(user_id, event_id),
 	FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE,
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
+);
+
+CREATE TABLE togatherevent_to_event (
+  togathereventid TEXT NOT NULL,
+  eventid         INTEGER NOT NULL,
+  PRIMARY KEY (togathereventid),
+  FOREIGN KEY (togathereventid) REFERENCES togatherevent(id) ON DELETE CASCADE,
+  FOREIGN KEY (eventid) REFERENCES event(id) ON DELETE CASCADE
 );
 
 CREATE TABLE IF NOT EXISTS event_trending (
@@ -106,4 +109,10 @@ CREATE TABLE IF NOT EXISTS event_popular (
 	score FLOAT NOT NULL,
 	updated_at DATE DEFAULT CURRENT_DATE,
 	FOREIGN KEY (event_id) REFERENCES Event(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS public.recommendation_refresh (
+    user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    requested_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ
 );
