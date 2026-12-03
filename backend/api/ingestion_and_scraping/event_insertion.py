@@ -1,7 +1,7 @@
-from backend.api.db.database_sync import SessionLocal
+from api.db.database_sync import SessionLocal
 from sqlalchemy import insert, select, func, cast, Time
 from sqlalchemy.dialects.postgresql import insert as pg_insert
-from backend.api.models.event import Event, Venue, Organizer, Tag, event_tags, togatherevent_to_event
+from api.models.event import Event, Venue, Organizer, Tag, event_tags, togatherevent_to_event
 from .helpers import get_coordinates
 from typing import Optional
 

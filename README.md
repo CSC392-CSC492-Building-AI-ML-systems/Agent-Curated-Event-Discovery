@@ -122,7 +122,7 @@ These scripts to run from the **repo root**. They need the backend
 1. **Ingest** raw events from the Togather API into the `togatherevent` table:
 
 ```bash
-python -m backend.api.ingestion+scraping.ingest
+python -m backend.api.ingestion_and_scraping.ingest
 ```
 
 2. **Scrape / Enrich** valid and quality events ingested from the Togather API into the `event` table (uses Gemini + Browserbase).
@@ -130,7 +130,7 @@ python -m backend.api.ingestion+scraping.ingest
     **Note:** paced for the Gemini free tier:
 
 ```bash
-python -m backend.api.ingestion+scraping.scrape
+python -m backend.api.ingestion_and_scraping.scrape
 ```
 
 3. **Generate Personalized Recommendations** for a user.
