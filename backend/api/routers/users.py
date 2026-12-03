@@ -92,10 +92,8 @@ async def put_preferences(
         await db.execute(insert(UserPreferenceTag).values([
             {"user_id": user_id, "tag_id": tag_id} for tag_id in payload.interest_tag_ids
         ]))
-        import time
-        await time.sleep(10)
-        # if not onboarding_completed: # this is the first time user saved preferences, refresh requests
-        #     await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
+        if not onboarding_completed: # this is the first time user saved preferences, refresh requests
+            await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
         await db.commit()
     except HTTPException:
         await db.rollback()
