@@ -1,6 +1,6 @@
-from backend.api.db.database_sync import SessionLocal
+from api.db.database_sync import SessionLocal
 from sqlalchemy import select
-from backend.api.models.event import Tag
+from api.models.event import Tag
 from sqlalchemy.dialects.postgresql import insert
 
 all_tags = [{"name": "AI"},
