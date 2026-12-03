@@ -27,7 +27,6 @@ export default function EventDetails({
   style?: React.CSSProperties;
   compact?: boolean;
 }) {
-  console.log(`onClose: ${onClose}`)
   const dialog = useRef<HTMLDialogElement>(null);
   const navigate = useNavigate();
   const navigateToEvent = () => {

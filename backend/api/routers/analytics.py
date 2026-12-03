@@ -1,10 +1,12 @@
 from datetime import datetime
 from fastapi import APIRouter, HTTPException, Depends
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from pydantic import BaseModel, Field
 
+from ..recommendation.recommendation import assess_refresh_threshold, insert_recommendations_for_user_helper
 from ..db.database import get_db
 from ..models.analytics import EventClicked, TagClicked, SearchPerformed
 from ..models.event import Event, Tag
@@ -50,6 +52,11 @@ async def track_event_click(
     # commit the changes to the db
     await db.commit()
 
+    # check if we need to refresh recommendations
+    refresh = await run_in_threadpool(assess_refresh_threshold, user["sub"])
+    if refresh:       
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+
 
 @router.post("/tags/{tag_id}/click", status_code=204)
 async def track_tag_click(
@@ -79,6 +86,11 @@ async def track_tag_click(
 
     await db.execute(stmt)
     await db.commit()
+
+    # check if we need to refresh recommendations
+    refresh = await run_in_threadpool(assess_refresh_threshold, user["sub"])
+    if refresh:       
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
 
 
 @router.post("/searches", status_code=204)

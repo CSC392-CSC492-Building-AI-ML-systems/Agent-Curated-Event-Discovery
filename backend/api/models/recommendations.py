@@ -23,3 +23,5 @@ class RecommendationRefresh(Base):
     user_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
     requested_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    requested_version: Mapped[int] = mapped_column(nullable=False)
+    completed_version: Mapped[int | None] = mapped_column()

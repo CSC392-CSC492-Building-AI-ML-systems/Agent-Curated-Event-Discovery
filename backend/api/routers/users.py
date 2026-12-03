@@ -4,7 +4,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from starlette.concurrency import run_in_threadpool
-from sqlalchemy import func, delete, select, update
+from sqlalchemy import Date, case, cast, func, delete, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,10 +20,10 @@ from ..schemas.preferences import PreferencesResponse, PreferencesUpdate
 from ..schemas.user_actions import SaveUpdate, SaveResponse
 from ..utils.auth import get_current_user
 from ..utils.constructors import build_event
+from ..recommendation.recommendation import assess_refresh_threshold, insert_recommendations_for_user, insert_recommendations_for_user_helper, RefreshSuperseded
 
 router = APIRouter(prefix="/users", tags=["Users"])
 logger = logging.getLogger(__name__)
-
 
 @router.get("/me")
 def get_active_user(user: dict = Depends(get_current_user)):
@@ -76,7 +76,10 @@ async def put_preferences(
         unknown = sorted(set(payload.interest_tag_ids) - set(result.scalars().all()))
         if unknown:
             raise HTTPException(status_code=422, detail=f"Unknown interest tag IDs: {unknown}")
-
+        result = await db.execute(select(UserPreferences.onboarding_completed).where(UserPreferences.user_id == user_id))
+        onboarding_completed = result.scalar_one_or_none()
+        if not onboarding_completed: # this is the first time user saved preferences, refresh requests
+            await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
         values = {
             "age_group": payload.age_group,
             "budget": payload.budget,
@@ -111,6 +114,7 @@ async def get_recommended_events(
     user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    # print(f"user: {user['sub']}")
     rec_events = await db.execute(
         select(Event, func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"), UserRecommendedEvent.description, UserRecommendedEvent.reason, UserRecommendedEvent.reason_detail)
         .join(Event.venue_obj)
@@ -119,10 +123,14 @@ async def get_recommended_events(
         .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.rejected.is_(False))
         .order_by(UserRecommendedEvent.rank_position.asc().nulls_last(), Event.id)
     )
-    
-
+    rec_events = rec_events.all()
+    if not rec_events or len(rec_events) == 0:
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+    else:
+        # print(f"rec_events: {rec_events}")
+        pass
     recommended_events = []
-    for event, coordinates_geojson, description, reason, reason_detail in rec_events.all():
+    for event, coordinates_geojson, description, reason, reason_detail in rec_events:
         temp = build_event(event, coordinates_geojson)
         temp["recommendation"] = description
         temp["reason"] = reason
@@ -145,15 +153,17 @@ async def get_refresh_times(
 async def refresh_recommendations(
     user: dict = Depends(get_current_user), db: AsyncSession = Depends(get_db),
 ):
-    from ..recommendation.recommendation import RefreshSuperseded, insert_recommendations_for_user
 
-    requested = insert(RecommendationRefresh).values(user_id=UUID(user["sub"]), requested_at=func.clock_timestamp())
+    requested = insert(RecommendationRefresh).values(user_id=UUID(user["sub"]), requested_at=func.clock_timestamp(), request_version=1)
+    today_utc = cast(func.timezone('UTC', func.now()), Date)
+    prev_requested_at = cast(func.timezone('UTC', RecommendationRefresh.requested_at), Date) 
     requested_at = await db.scalar(requested.on_conflict_do_update(
-        index_elements=[RecommendationRefresh.user_id], set_={"requested_at": func.clock_timestamp()}
+        index_elements=[RecommendationRefresh.user_id], set_={"requested_at": func.clock_timestamp(), "requested_version": case(prev_requested_at < today_utc, 1, else_=RecommendationRefresh.requested_version + 1)}
     ).returning(RecommendationRefresh.requested_at))
+    
     await db.commit()
     try:
-        await run_in_threadpool(insert_recommendations_for_user, user["sub"], requested_at=requested_at)
+        await run_in_threadpool(insert_recommendations_for_user, user_id=user["sub"], requested_at=requested_at)
     except RefreshSuperseded:
         raise HTTPException(status_code=409, detail="A newer refresh was requested") from None
     except Exception:
@@ -223,7 +233,7 @@ async def put_save(
     db: AsyncSession = Depends(get_db),
 ):
     try:
-        db.add(EventSaved(user_id=UUID(user["sub"]), event_id=payload.id))
+        db.add(EventSaved(user_id=UUID(user["sub"]), event_id=payload.id, timestamp=func.now()))
         await db.flush() #raise integrity error if alr saved
         await db.execute(
             update(Event)
@@ -232,16 +242,21 @@ async def put_save(
         )
         await db.commit()
     except HTTPException:
+        print(f"HTTPException error: {e.orig}") 
         await db.rollback()
         raise
-    except IntegrityError:
+    except IntegrityError as e:
         await db.rollback()
+        print(f"Integrity error: {e.orig}") 
         raise HTTPException(status_code=422, detail="Error saving event, please reload")
     except SQLAlchemyError as e:
-        print(e)
+        print(f"SQLAlchemy error: {e}")
         await db.rollback()
         raise HTTPException(status_code=500, detail="Unable to save event; please retry") from None
-
+    # check if we need to refresh recommendations
+    refresh = await run_in_threadpool(assess_refresh_threshold, user["sub"])
+    if refresh:       
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
     return SaveResponse(message="Successfully saved", id=payload.id)
 
 @router.delete("/me/save", response_model=SaveResponse)
