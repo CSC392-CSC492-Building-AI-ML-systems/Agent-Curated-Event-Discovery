@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 import DiscoverPage from "./pages/DiscoverPage";
 import YourEventsPage from "./pages/YourEventsPage/YourEventsPage";
@@ -11,7 +11,10 @@ import OnboardingPage from "./pages/OnboardingPage";
 import ProfilePage from "./pages/ProfilePage/ProfilePage";
 
 import { AuthProvider, useAuth } from "./contexts/AuthContext";
-import { PreferencesProvider, usePreferences } from "./contexts/PreferencesContext";
+import {
+  PreferencesProvider,
+  usePreferences,
+} from "./contexts/PreferencesContext";
 import { SavedEventsProvider } from "./contexts/SavedEventsContext";
 import useEvents, { useEventsSaved } from "./hooks/useEvents";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -25,7 +28,15 @@ import { useNavigate } from "react-router-dom";
 import { INITIAL_FILTERS } from "./interfaces/constants";
 
 function App() {
-  return <AuthProvider><PreferencesProvider><BrowserRouter><SessionRoutes /></BrowserRouter></PreferencesProvider></AuthProvider>;
+  return (
+    <AuthProvider>
+      <PreferencesProvider>
+        <BrowserRouter>
+          <SessionRoutes />
+        </BrowserRouter>
+      </PreferencesProvider>
+    </AuthProvider>
+  );
 }
 
 function SessionRoutes() {
@@ -40,20 +51,19 @@ function SessionRoutes() {
 
 function EventRoutes() {
   const navigate = useNavigate();
-  const pathname = useLocation()
-  
-  const preferences = usePreferences().preferences
+  const pathname = useLocation();
+
+  const preferences = usePreferences().preferences;
   const [showPopup, setShowPopup] = useState(false);
   const [popupMessage, setPopupMessage] = useState("");
   const handlePopupClose = useCallback(() => setShowPopup(false), []);
   <button onClick={() => setShowPopup(true)}>Save</button>;
 
   const { events, loading, error, retry } = useEvents();
-  const {session} = useAuth();
+  const { session } = useAuth();
   // hooks always run, in the same order every render
-  const savedInfo = useEventsSaved(session?.access_token?? null);
-  
-  
+  const savedInfo = useEventsSaved(session?.access_token ?? null);
+
   const [browse, setBrowse] = useState<BrowseState>(INITIAL_FILTERS);
 
   const storageKey = session ? `eventide:saved:${session.user.id}` : null;
@@ -73,26 +83,48 @@ function EventRoutes() {
     const save = !saved.includes(id);
     setSaved(save ? [...saved, id] : saved.filter((value) => value !== id));
     const event = events.find((event) => event.id === id);
-    if (event ) {if (save) {event.saves +=1} else{event.saves -= 1} }
+    if (event) {
+      if (save) {
+        event.saves += 1;
+      } else {
+        event.saves -= 1;
+      }
+    }
     const controller = new AbortController();
     try {
-        const { data, error } = await createClient().auth.getSession();
-        if (controller.signal.aborted) return;
-        if (error || !data.session?.access_token) throw new ApiError(401, "Please log in again before saving your preferences.");
-        const result = await eventSaved(save? "PUT": "DELETE", { id: id }, data.session?.access_token, { signal: controller.signal });
-        if (controller.signal.aborted) return;
-        if (!Object.hasOwn(result, 'message')) throw new Error("Could not save event. Please retry."); //result only has attribute 'message' on success, for error responses it uses 'detail'
-      } catch (error) {
-        if (!controller.signal.aborted) {
-          setShowPopup(true);
-          setPopupMessage("Could not save event. Please retry later.")
+      const { data, error } = await createClient().auth.getSession();
+      if (controller.signal.aborted) return;
+      if (error || !data.session?.access_token)
+        throw new ApiError(
+          401,
+          "Please log in again before saving your preferences.",
+        );
+      const result = await eventSaved(
+        save ? "PUT" : "DELETE",
+        { id: id },
+        data.session?.access_token,
+        { signal: controller.signal },
+      );
+      if (controller.signal.aborted) return;
+      if (!Object.hasOwn(result, "message"))
+        throw new Error("Could not save event. Please retry."); //result only has attribute 'message' on success, for error responses it uses 'detail'
+    } catch (error) {
+      if (!controller.signal.aborted) {
+        setShowPopup(true);
+        setPopupMessage("Could not save event. Please retry later.");
+      }
+      if (event) {
+        if (save) {
+          event.saves -= 1;
+        } else {
+          event.saves += 1;
         }
-        if (event ) {if (save) {event.saves -=1} else{event.saves += 1} }
-        setSaved(save ? saved.filter((value) => value !== id): [...saved, id]);
-      } 
+      }
+      setSaved(save ? saved.filter((value) => value !== id) : [...saved, id]);
     }
-  
-  useEffect(()=>{
+  };
+
+  useEffect(() => {
     const saved = savedInfo.events.map((e) => e.id);
     setSaved(saved);
   }, [savedInfo.events]);
@@ -119,44 +151,57 @@ function EventRoutes() {
     setBrowse,
   };
 
-
   useEffect(() => {
-  if (preferences?.onboarding_completed === false && pathname.pathname !== "/onboarding") {
-    navigate("/onboarding", { replace: true });
-  }
-}, [preferences, pathname, navigate]);
+    if (
+      preferences?.onboarding_completed === false &&
+      pathname.pathname !== "/onboarding"
+    ) {
+      navigate("/onboarding", { replace: true });
+    }
+  }, [preferences, pathname, navigate]);
   return (
     <>
-    <SavedEventsProvider events={events} saved={saved} onSave={onSave}>
-      <Routes>
-        <Route path="/" element={<DiscoverPage {...eventProps} />} />
-        <Route path="/tags/:tagId" element={<TagPage {...eventProps} />} />
-        <Route path="/map" element={<MapPage {...eventProps} />} />
-        <Route path="/signup" element={<SignupPage />} />
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/onboarding" element={<OnboardingPage />} />
-        <Route
-          path="/events/:eventId"
-          element={<EventPage saved={saved} onSave={onSave} />}
-        />
-        <Route path="/profile" element={<ProfilePage route="settings" />} />
-        <Route
-          path="/profile/friends"
-          element={<ProfilePage route="friends" />}
-        />
-        <Route
-          path="/profile/availability"
-          element={<ProfilePage route="availability" />}
-        />
-        <Route
-          path="/profile/security"
-          element={<ProfilePage route="security" />}
-        />
-        <Route path="/saves" element={<YourEventsPage {...savedEventProps} route="saves"/>}/>
-        <Route path="/calendar" element={<YourEventsPage {...savedEventProps} route="calendar"/>}/>
-      </Routes>
-    </SavedEventsProvider>
-      <Popup visible={showPopup} message={popupMessage} duration={3000} onClose={handlePopupClose}/>
+      <SavedEventsProvider events={events} saved={saved} onSave={onSave}>
+        <Routes>
+          <Route path="/" element={<DiscoverPage {...eventProps} />} />
+          <Route path="/tags/:tagId" element={<TagPage {...eventProps} />} />
+          <Route path="/map" element={<MapPage {...eventProps} />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/onboarding" element={<OnboardingPage />} />
+          <Route
+            path="/events/:eventId"
+            element={<EventPage saved={saved} onSave={onSave} />}
+          />
+          <Route path="/profile" element={<ProfilePage route="settings" />} />
+          <Route
+            path="/profile/friends"
+            element={<ProfilePage route="friends" />}
+          />
+          <Route
+            path="/profile/availability"
+            element={<ProfilePage route="availability" />}
+          />
+          <Route
+            path="/profile/security"
+            element={<ProfilePage route="security" />}
+          />
+          <Route
+            path="/saves"
+            element={<YourEventsPage {...savedEventProps} route="saves" />}
+          />
+          <Route
+            path="/calendar"
+            element={<YourEventsPage {...savedEventProps} route="calendar" />}
+          />
+        </Routes>
+      </SavedEventsProvider>
+      <Popup
+        visible={showPopup}
+        message={popupMessage}
+        duration={3000}
+        onClose={handlePopupClose}
+      />
     </>
   );
 }

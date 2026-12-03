@@ -5,6 +5,6 @@
     { "path": "./tsconfig.node.json" }
   ],
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["vite/client", "node", "vite-plugin-svgr/client", "geojson"]
   }
 }

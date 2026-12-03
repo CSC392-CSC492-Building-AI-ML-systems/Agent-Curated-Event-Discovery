@@ -1,15 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import * as mapboxgl from 'mapbox-gl/esm';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 const MapboxExample = () => {
-  const mapContainerRef = useRef();
-  const mapRef = useRef();
+  const mapContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    mapRef.current = new mapboxgl.Map({
+    const container = mapContainerRef.current;
+    if (!container) return;
+
+    const map = new mapboxgl.Map({
       accessToken: import.meta.env.VITE_MAPBOX_TOKEN,
-      container: mapContainerRef.current,
+      container,
       style: 'mapbox://styles/mapbox/standard',
       config: {
         basemap: {
@@ -20,17 +22,12 @@ const MapboxExample = () => {
       center: [-103.5917, 40.6699],
       zoom: 3
     });
-    const onLoad = () =>{mapRef.current.addSource('earthquakes', {
+    const onLoad = () => {
+      map.addSource('earthquakes', {
         type: 'geojson',
         generateId: true,
         data: {
               "type": "FeatureCollection",
-              "crs": {
-                "type": "name",
-                "properties": {
-                  "name": "urn:ogc:def:crs:OGC:1.3:CRS84"
-                }
-              },
               "features": visible.map((event)=>                
                 ({"type": "Feature",
                   "geometry": {
@@ -48,7 +45,7 @@ const MapboxExample = () => {
         clusterRadius: 50
       });
 
-      mapRef.current.addLayer({
+      map.addLayer({
         id: 'clusters',
         type: 'circle',
         source: 'earthquakes',
@@ -76,7 +73,7 @@ const MapboxExample = () => {
         }
       });
 
-      mapRef.current.addLayer({
+      map.addLayer({
         id: 'cluster-count',
         type: 'symbol',
         source: 'earthquakes',
@@ -88,7 +85,7 @@ const MapboxExample = () => {
         }
       });
 
-      mapRef.current.addLayer({
+      map.addLayer({
         id: 'unclustered-point',
         type: 'circle',
         source: 'earthquakes',
@@ -103,9 +100,9 @@ const MapboxExample = () => {
       });
     }
     const visible = [{id: 1, latitude: -103.5917, longitude:  40.6699}, {id: 1, latitude: -103.5917, longitude:  40.6699}, {id: 1, latitude: -103.5917, longitude:  40.6699}, {id: 1, latitude: -103.5917, longitude:  40.6699}]
-    mapRef.current.on('load', onLoad);
+    map.on('load', onLoad);
 
-    return () => mapRef.current.remove();
+    return () => map.remove();
   }, []);
 
   return <div id="map" ref={mapContainerRef} style={{ height: '100vh' }}></div>;

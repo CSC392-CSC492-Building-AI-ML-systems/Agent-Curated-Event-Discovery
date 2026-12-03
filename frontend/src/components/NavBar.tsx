@@ -44,7 +44,7 @@ export default function NavBar() {
   );
 }
 
-export function Header({ savedCount }: { savedCount?: number }) {
+export function Header(_props: { savedCount?: number }) {
   const { session, loading, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);

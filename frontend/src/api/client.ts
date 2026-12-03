@@ -1,7 +1,8 @@
 import type { RequestOptions } from "./types";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:8000"
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL?.trim() ||
+  (import.meta.env.DEV ? "http://localhost:8000" : "/api")
 ).replace(/\/+$/, "");
 
 export class ApiError extends Error {
@@ -24,9 +25,20 @@ function getErrorMessage(body: unknown, status: number): string {
     return body.detail;
   }
 
-  if (body && typeof body === "object" && "detail" in body && Array.isArray(body.detail)) {
-    const messages = body.detail.flatMap(item =>
-      item && typeof item === "object" && "msg" in item && typeof item.msg === "string" ? [item.msg] : []);
+  if (
+    body &&
+    typeof body === "object" &&
+    "detail" in body &&
+    Array.isArray(body.detail)
+  ) {
+    const messages = body.detail.flatMap((item) =>
+      item &&
+      typeof item === "object" &&
+      "msg" in item &&
+      typeof item.msg === "string"
+        ? [item.msg]
+        : [],
+    );
     if (messages.length) return messages.join(". ");
   }
 
@@ -70,6 +82,10 @@ export async function requestJson<T>(
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
-export function getJson<T>(path: string, options: RequestOptions = {}, accessToken?: string): Promise<T> {
+export function getJson<T>(
+  path: string,
+  options: RequestOptions = {},
+  accessToken?: string,
+): Promise<T> {
   return requestJson<T>(path, { ...options, accessToken });
 }

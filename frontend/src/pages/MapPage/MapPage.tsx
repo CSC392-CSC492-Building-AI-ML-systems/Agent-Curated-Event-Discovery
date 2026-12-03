@@ -69,8 +69,8 @@ function MapPage({
     ).values(),
   ].sort((a, b) => a.name.localeCompare(b.name));
 
-  const [tempMin, setTempMin] = useState(MIN_PRICE)
-  const [tempMax, setTempMax] = useState(MAX_PRICE)
+  const [tempMin, setTempMin] = useState(MIN_PRICE);
+  const [tempMax, setTempMax] = useState(MAX_PRICE);
   const [now] = useState(() => Date.now());
   const [selectedEventId, setSelectedEventId] = useState<number | null>(null);
   const [selectedEventIds, setSelectedEventIds] = useState<number[]>([]);
@@ -166,12 +166,6 @@ function MapPage({
         clusterProperties: { total_count: ["+", ["get", "count"]] },
         data: {
           type: "FeatureCollection",
-          crs: {
-            type: "name",
-            properties: {
-              name: "urn:ogc:def:crs:OGC:1.3:CRS84",
-            },
-          },
           features: [],
         },
       });
@@ -284,17 +278,25 @@ function MapPage({
         type: "click",
         target: { layerId: "clusters" },
         handler: (e) => {
-          const features = map.queryRenderedFeatures(e.point, {
+          const [feature] = map.queryRenderedFeatures(e.point, {
             layers: ["clusters"],
           });
-          const clusterId = features[0].properties?.cluster_id;
-          const events = map.getSource("events") as
+          const clusterId = feature?.properties?.cluster_id;
+          if (
+            feature?.geometry.type !== "Point" ||
+            typeof clusterId !== "number"
+          ) {
+            return;
+          }
+
+          const [longitude, latitude] = feature.geometry.coordinates;
+          const source = map.getSource("events") as
             | mapboxgl.GeoJSONSource
             | undefined;
-          events?.getClusterExpansionZoom(clusterId, (err, zoom) => {
+          source?.getClusterExpansionZoom(clusterId, (err, zoom) => {
             if (err) return;
             map.easeTo({
-              center: features[0].geometry.coordinates,
+              center: [longitude, latitude],
               zoom: zoom ?? undefined,
               padding: { right: (listOpen ? 376 : 0) + (infoOpen ? 376 : 0) },
             });
@@ -308,10 +310,20 @@ function MapPage({
         type: "click",
         target: { layerId: "unclustered-multi-circle" },
         handler: (e) => {
-          const features = map.queryRenderedFeatures(e.point, {
+          const [feature] = map.queryRenderedFeatures(e.point, {
             layers: ["unclustered-multi-circle"],
           });
-          const ids = features[0].properties.ids;
+          const ids = feature?.properties?.ids;
+          if (
+            feature?.geometry.type !== "Point" ||
+            typeof feature.id !== "number" ||
+            typeof ids !== "string"
+          ) {
+            return;
+          }
+
+          const [longitude, latitude] = feature.geometry.coordinates;
+          const eventIds: number[] = JSON.parse(ids);
 
           //set the unclustered-multi or unclustered-point that was previously selected to deselected.
           if (selectedClusterId.current !== null) {
@@ -323,18 +335,17 @@ function MapPage({
 
           //select this unclustered-multi
           map.setFeatureState(
-            { source: "events", id: features[0].id },
+            { source: "events", id: feature.id },
             { selected: true },
           );
 
-          let eventIds: number[] = JSON.parse(ids);
           setSelectedEventIds(eventIds);
           setSelectedEventId(null);
-          selectedClusterId.current = features[0].id;
+          selectedClusterId.current = feature.id;
           setInfoOpen(false);
           setListOpen(true);
           map.easeTo({
-            center: features[0].geometry.coordinates,
+            center: [longitude, latitude],
             padding: { right: (infoOpen ? 376 : 0) + 376 },
           });
         },
@@ -347,9 +358,19 @@ function MapPage({
         type: "click",
         target: { layerId: "unclustered-point" },
         handler: (e) => {
-          const features = map.queryRenderedFeatures(e.point, {
+          const [feature] = map.queryRenderedFeatures(e.point, {
             layers: ["unclustered-point"],
           });
+          const eventId = feature?.properties?.id;
+          if (
+            feature?.geometry.type !== "Point" ||
+            typeof feature.id !== "number" ||
+            typeof eventId !== "number"
+          ) {
+            return;
+          }
+
+          const [longitude, latitude] = feature.geometry.coordinates;
 
           //set the unclustered-multi or unclustered-point that was previously selected to deselected.
           if (selectedClusterId.current !== null) {
@@ -361,17 +382,17 @@ function MapPage({
 
           //select this unclustered-point
           map.setFeatureState(
-            { source: "events", id: features[0].id },
+            { source: "events", id: feature.id },
             { selected: true },
           );
 
-          setSelectedEventId(features[0].properties.id);
+          setSelectedEventId(eventId);
           setSelectedEventIds([]);
-          selectedClusterId.current = features[0].id;
+          selectedClusterId.current = feature.id;
           setInfoOpen(true);
 
           map.easeTo({
-            center: features[0].geometry.coordinates,
+            center: [longitude, latitude],
             padding: { right: 376 + (listOpen ? 376 : 0) },
           });
         },
@@ -437,7 +458,7 @@ function MapPage({
       | undefined;
     const eventCount = new Map();
     const eventInfo = new Map();
-    const features = [];
+    const features: GeoJSON.Feature<GeoJSON.Point>[] = [];
     for (const event of visible) {
       const coorsStr = JSON.stringify([event.longitude, event.latitude]);
       if (!eventCount.has(coorsStr)) {
@@ -485,13 +506,7 @@ function MapPage({
     }
     source?.setData({
       type: "FeatureCollection",
-      crs: {
-        type: "name",
-        properties: {
-          name: "urn:ogc:def:crs:OGC:1.3:CRS84",
-        },
-      },
-      features: features,
+      features,
     });
   }, [mapReady, visible]);
   return (
@@ -572,7 +587,7 @@ function MapPage({
                     src={closeIcon}
                     alt="Close"
                     onClick={closeEventDetails}
-                    style={{cursor: "pointer"}}
+                    style={{ cursor: "pointer" }}
                   />
                 </div>
                 <div className="eventsSideBarScroll">
@@ -651,20 +666,87 @@ function MapPage({
                       />
                       <label>
                         Price
-                        <div className="column small-gap" style={{width: "120px"}}>
-                          <div style={{display: "block"}}>
+                        <div
+                          className="column small-gap"
+                          style={{ width: "120px" }}
+                        >
+                          <div style={{ display: "block" }}>
                             <div className="discover-page-slider-progress">
-                              <div className="coloured-progress" style={{ left: `${((tempMin - MIN_PRICE) / (MAX_PRICE - MIN_PRICE)) * 100}%`, right: `${100 - ((tempMax - MIN_PRICE) / (MAX_PRICE - MIN_PRICE)) * 100}%` }}></div>
+                              <div
+                                className="coloured-progress"
+                                style={{
+                                  left: `${((tempMin - MIN_PRICE) / (MAX_PRICE - MIN_PRICE)) * 100}%`,
+                                  right: `${100 - ((tempMax - MIN_PRICE) / (MAX_PRICE - MIN_PRICE)) * 100}%`,
+                                }}
+                              ></div>
                             </div>
                             <div className="discover-page-slider-range">
-                              <span className="slider-price-label" style={{ left: handlePosition(tempMin) }}>
+                              <span
+                                className="slider-price-label"
+                                style={{ left: handlePosition(tempMin) }}
+                              >
                                 ${tempMin}
                               </span>
-                              <span className="slider-price-label" style={{ left: handlePosition(tempMax) }}>
+                              <span
+                                className="slider-price-label"
+                                style={{ left: handlePosition(tempMax) }}
+                              >
                                 ${tempMax}
                               </span>
-                              <input type="range" id="minPrice" min={MIN_PRICE} max={MAX_PRICE} list="tickmarks" value={tempMin} onChange={(event) => {if (Number(event.target.value) <= tempMax - 10) setTempMin(Number(event.target.value))}} onPointerUp={() => setBrowse({ ...browse, price: [tempMin, browse.price[1]] })} onKeyUp={() => setBrowse({ ...browse, price: [tempMin, browse.price[1]] })}/>
-                              <input type="range" id="maxPrice" min={MIN_PRICE} max={MAX_PRICE} list="tickmarks" value={tempMax} onChange={(event) => {if (Number(event.target.value) >= tempMin + 10) setTempMax(Number(event.target.value))}} onPointerUp={() => setBrowse({ ...browse, price: [browse.price[0], tempMax] })} onKeyUp={() => setBrowse({ ...browse, price: [browse.price[0], tempMax] })}/>
+                              <input
+                                type="range"
+                                id="minPrice"
+                                min={MIN_PRICE}
+                                max={MAX_PRICE}
+                                list="tickmarks"
+                                value={tempMin}
+                                onChange={(event) => {
+                                  if (
+                                    Number(event.target.value) <=
+                                    tempMax - 10
+                                  )
+                                    setTempMin(Number(event.target.value));
+                                }}
+                                onPointerUp={() =>
+                                  setBrowse({
+                                    ...browse,
+                                    price: [tempMin, browse.price[1]],
+                                  })
+                                }
+                                onKeyUp={() =>
+                                  setBrowse({
+                                    ...browse,
+                                    price: [tempMin, browse.price[1]],
+                                  })
+                                }
+                              />
+                              <input
+                                type="range"
+                                id="maxPrice"
+                                min={MIN_PRICE}
+                                max={MAX_PRICE}
+                                list="tickmarks"
+                                value={tempMax}
+                                onChange={(event) => {
+                                  if (
+                                    Number(event.target.value) >=
+                                    tempMin + 10
+                                  )
+                                    setTempMax(Number(event.target.value));
+                                }}
+                                onPointerUp={() =>
+                                  setBrowse({
+                                    ...browse,
+                                    price: [browse.price[0], tempMax],
+                                  })
+                                }
+                                onKeyUp={() =>
+                                  setBrowse({
+                                    ...browse,
+                                    price: [browse.price[0], tempMax],
+                                  })
+                                }
+                              />
                             </div>
                           </div>
                         </div>
@@ -672,7 +754,15 @@ function MapPage({
                       <label>
                         Allow 18+
                         <label className="switch">
-                          <input type="checkbox" onChange={(e)=>{setBrowse({...browse, eighteenPlus: e.target.checked})}}/>
+                          <input
+                            type="checkbox"
+                            onChange={(e) => {
+                              setBrowse({
+                                ...browse,
+                                eighteenPlus: e.target.checked,
+                              });
+                            }}
+                          />
                           <span className="slider round"></span>
                         </label>
                       </label>
@@ -759,9 +849,8 @@ function MapPage({
                             });
                         }}
                         redirect={false}
-                      />))
-                      }
-                    </div>
+                      />
+                    ))}
                   </div>
                 </div>
               </div>
@@ -769,6 +858,7 @@ function MapPage({
           </div>
         </div>
       </div>
+    </div>
   );
 }
 export default MapPage;
