@@ -1,20 +1,27 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
+
+from fastapi.concurrency import run_in_threadpool
 
 from ..models.friendships import Friendship
 from ..db.database_sync import SessionLocal
-from sqlalchemy import case, or_, select, delete, func, union_all, literal, \
+from sqlalchemy import Date, case, cast, or_, select, delete, func, union_all, literal, \
     extract, \
     text
-from sqlalchemy.orm import Session, selectinload
+from sqlalchemy.orm import selectinload
 from sqlalchemy.dialects.postgresql import insert
 from ..models.event import Event, Tag, Venue
 from ..models.user_actions import EventSaved
 from ..models.analytics import EventClicked, EventPopular, EventTrending, TagClicked
 from ..models.preferences import UserPreferences, UserPreferenceTag
 from ..models.recommendations import RecommendationRefresh, UserRecommendedEvent
+from ..models.auth import auth_users
 from .recommended_event_description import generate_description_for_recommended_event
 from typesafe_sdk import TypeSafeClient, Score
+
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from ..db.database import get_db
 
 def update_trends(number: int = 50) -> None:
     """
@@ -389,10 +396,21 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
     """
     Get <number> of ranked, top recommendations for the user <user_id>.
     Populate the recommended_events table in PostgreSQL accordingly.
-    """
-    event_scores = retrieve(user_id, number=num_retrieved)
-    events = []
+    """ 
+    MAX_DAILY_REFRESHES = 50 # maximum refreshes per user, per day
+    REFRESH_INTERVAL = 10 # minimum interval between refreshes per user, in minutes
     with SessionLocal() as session:
+        stmt = select(RecommendationRefresh.completed_version).where(RecommendationRefresh.user_id == user_id).where(RecommendationRefresh.completed_at >= func.current_date())
+        completed_version = session.execute(stmt).scalar_one_or_none()
+        if completed_version and completed_version >= MAX_DAILY_REFRESHES:
+            return # user has already reached the maximum number of refreshes for today, do not refresh recommendations
+        stmt = select(RecommendationRefresh.completed_at).where(RecommendationRefresh.user_id == user_id).where(RecommendationRefresh.completed_at < func.now() - timedelta(minutes=REFRESH_INTERVAL))
+        completed_at = session.execute(stmt).scalar_one_or_none()
+        if completed_at:
+            return # been less than 10 minutes since user's last recommendation refresh.
+        event_scores = retrieve(user_id, number=num_retrieved)
+        events = []
+    
         rows = session.scalars(select(Event).options(selectinload(Event.tags)).where(Event.id.in_([event["id"] for event in event_scores]))).all()
         by_id = {event.id: event for event in rows}
         ordered_rows = [by_id[item["id"]] for item in event_scores if item["id"] in by_id]
@@ -410,6 +428,7 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
             ).with_for_update())
             if refresh is None or refresh.requested_at != requested_at:
                 raise RefreshSuperseded()
+        
         session.execute(delete(UserRecommendedEvent).where(
             UserRecommendedEvent.user_id == user_id, UserRecommendedEvent.rejected.is_(False)
         ))
@@ -425,11 +444,114 @@ def insert_recommendations_for_user(user_id: str, num_retrieved: int=50, num_ran
             session.execute(stmt.on_conflict_do_nothing())
         if requested_at is not None:
             refresh.completed_at = func.clock_timestamp()
+            today_utc = cast(func.timezone('UTC', func.now()), Date)
+            prev_completed_at = cast(func.timezone('UTC', RecommendationRefresh.completed_at), Date) 
+            refresh.completed_version = case(prev_completed_at < today_utc, 1, else_=refresh.completed_version + 1)
+        
         session.commit()
 
+def assess_refresh_threshold(user_id: str) -> bool:
+    """Return True if <user_id> should have recommendations refreshed, False otherwise."""
+    WEAK_INTERACTIONS_THRESHOLD = 7 # number of interactions since last refresh to trigger a refresh, if theres not a lot of user data, use this
+    STRONG_INTERACTIONS_THRESHOLD = 20 # maximum number of interactions to consider for a refresh, if theres lots of user data, use this
+    with SessionLocal() as session:
+        # Check if user recs are stale (e.g. user has been flagged inactive (last logged in > 15 days ago) so has not had a refresh today) -> 1 day leeway because cron job might not be scheduled at midnight
+        stmt = select(RecommendationRefresh.completed_at).where(RecommendationRefresh.user_id == user_id).where(RecommendationRefresh.completed_at < func.date_trunc('day', func.now()) - timedelta(days=1))
+        completed_before_today = session.execute(stmt).scalar_one_or_none()
+
+        if completed_before_today is None or completed_before_today:
+            return True
+
+        # Determine which interaction threshold to use based on the amount of user data available
+        interaction_threshold = WEAK_INTERACTIONS_THRESHOLD
+        all_event_clicks = (
+            select(func.coalesce(func.sum(EventClicked.num_clicks), 0))
+            .where(EventClicked.user_id == user_id)
+            .scalar_subquery()
+        )
+        all_tag_clicks = (
+            select(func.coalesce(func.sum(TagClicked.num_clicks), 0))
+            .where(TagClicked.user_id == user_id)
+            .scalar_subquery()
+        )
+        all_saves = (
+            select(func.count())
+            .select_from(EventSaved)
+            .where(EventSaved.user_id == user_id)
+            .scalar_subquery()
+        )
+
+        total_interactions = session.execute(select(all_event_clicks + all_tag_clicks + all_saves)).scalar_one()
+        if total_interactions > 40:
+            interaction_threshold = STRONG_INTERACTIONS_THRESHOLD
+
+        # Find out whether user_id has had more than 20 interactions since their last refresh:
+        stmt = select(RecommendationRefresh.completed_at).where(RecommendationRefresh.user_id == user_id)
+        completed_at = session.execute(stmt).scalar_one_or_none()
+        if not completed_at:
+            return True # user has never had a refresh
+        event_clicks = (
+            select(func.coalesce(func.sum(EventClicked.num_clicks), 0))
+            .where(EventClicked.user_id == user_id, EventClicked.last_clicked > completed_at)
+            .scalar_subquery()
+        )
+        tag_clicks = (
+            select(func.coalesce(func.sum(TagClicked.num_clicks), 0))
+            .where(TagClicked.user_id == user_id, TagClicked.last_clicked > completed_at)
+            .scalar_subquery()
+        )
+        saves = (
+            select(func.count())
+            .select_from(EventSaved)
+            .where(EventSaved.user_id == user_id, EventSaved.timestamp > completed_at)
+            .scalar_subquery()
+        )
+
+        total = session.execute(select(event_clicks + tag_clicks + saves)).scalar_one()
+        return total >= interaction_threshold
+        
+async def insert_recommendations_for_user_helper(user_id: str, db: AsyncSession = Depends(get_db)):
+    """
+    Helper function to insert recommendations for a user. This function is called from the API endpoints when a refresh is needed.
+    """
+    print(f"Inserting recommendations for user: {user_id}")
+    requested = insert(RecommendationRefresh).values(user_id=UUID(user_id), requested_at=func.clock_timestamp(), request_version=1)
+    today_utc = cast(func.timezone('UTC', func.now()), Date)
+    prev_requested_at = cast(func.timezone('UTC', RecommendationRefresh.requested_at), Date) 
+    await db.scalar(requested.on_conflict_do_update(
+        index_elements=[RecommendationRefresh.user_id], set_={"requested_at": func.clock_timestamp(), "requested_version": case(prev_requested_at < today_utc, 1, else_=RecommendationRefresh.requested_version + 1)}
+    ).returning(RecommendationRefresh.requested_at))
+    try:
+        await run_in_threadpool(insert_recommendations_for_user, user_id)
+    except RefreshSuperseded:
+        pass
+    
 if __name__ == "__main__":
     USER_ID = "424f090b-0cd2-4cd0-844e-2bb79e044922"
-    insert_recommendations_for_user(USER_ID)
+    start = datetime.now()
+    event_scores = retrieve(USER_ID, number=10)
+    events = []
+    with SessionLocal() as session:
+        rows = session.scalars(select(Event).options(selectinload(Event.tags)).where(Event.id.in_([event["id"] for event in event_scores]))).all()
+        by_id = {event.id: event for event in rows}
+        ordered_rows = [by_id[item["id"]] for item in event_scores if item["id"] in by_id]
+        events = [{"id": event.id, "name": event.name, "description": event.description,
+                        "startdate": event.startdate, "enddate": event.enddate,
+                        "eighteenplus": event.eighteenplus, "tags": [tag.name for tag in event.tags], "clicks": event.clicks,
+                        "saves": event.saves
+                        } for event in ordered_rows]
+    end = datetime.now()
+    print(f"events: {events}")
+    print(f"time taken: {end - start}")
+    # insert_recommendations_for_user(USER_ID)
 
     # Run update_trends() daily, to update event_popular and event_trending tables
     # Run insert_recommendations_for_user(user_id) each time user tries to retrieve recommendations
+
+    # possibly use for daily cron:
+    # # Find out whether user_id is active: has logged on in the last 15 days
+        # last_sign_in = session.scalar(
+        #     select(auth_users.c.last_sign_in_at).where(auth_users.c.id == user_id).where(auth_users.c.last_sign_in_at >= func.now() - text("INTERVAL '15 days'"))
+        # )
+        # if not last_sign_in:
+        #     return False
