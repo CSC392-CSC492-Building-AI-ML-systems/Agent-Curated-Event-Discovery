@@ -79,7 +79,7 @@ async def put_preferences(
         result = await db.execute(select(UserPreferences.onboarding_completed).where(UserPreferences.user_id == user_id))
         onboarding_completed = result.scalar_one_or_none()
         if not onboarding_completed: # this is the first time user saved preferences, refresh requests
-            insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
+            await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
         values = {
             "age_group": payload.age_group,
             "budget": payload.budget,
@@ -114,6 +114,7 @@ async def get_recommended_events(
     user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    # print(f"user: {user['sub']}")
     rec_events = await db.execute(
         select(Event, func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"), UserRecommendedEvent.description, UserRecommendedEvent.reason, UserRecommendedEvent.reason_detail)
         .join(Event.venue_obj)
@@ -122,10 +123,14 @@ async def get_recommended_events(
         .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.rejected.is_(False))
         .order_by(UserRecommendedEvent.rank_position.asc().nulls_last(), Event.id)
     )
-    if not rec_events:
-        insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+    rec_events = rec_events.all()
+    if not rec_events or len(rec_events) == 0:
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+    else:
+        # print(f"rec_events: {rec_events}")
+        pass
     recommended_events = []
-    for event, coordinates_geojson, description, reason, reason_detail in rec_events.all():
+    for event, coordinates_geojson, description, reason, reason_detail in rec_events:
         temp = build_event(event, coordinates_geojson)
         temp["recommendation"] = description
         temp["reason"] = reason
@@ -228,7 +233,7 @@ async def put_save(
     db: AsyncSession = Depends(get_db),
 ):
     try:
-        db.add(EventSaved(user_id=UUID(user["sub"]), event_id=payload.id))
+        db.add(EventSaved(user_id=UUID(user["sub"]), event_id=payload.id, timestamp=func.now()))
         await db.flush() #raise integrity error if alr saved
         await db.execute(
             update(Event)
@@ -237,19 +242,21 @@ async def put_save(
         )
         await db.commit()
     except HTTPException:
+        print(f"HTTPException error: {e.orig}") 
         await db.rollback()
         raise
-    except IntegrityError:
+    except IntegrityError as e:
         await db.rollback()
+        print(f"Integrity error: {e.orig}") 
         raise HTTPException(status_code=422, detail="Error saving event, please reload")
     except SQLAlchemyError as e:
-        print(e)
+        print(f"SQLAlchemy error: {e}")
         await db.rollback()
         raise HTTPException(status_code=500, detail="Unable to save event; please retry") from None
     # check if we need to refresh recommendations
     refresh = await run_in_threadpool(assess_refresh_threshold, user["sub"])
     if refresh:       
-        insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
     return SaveResponse(message="Successfully saved", id=payload.id)
 
 @router.delete("/me/save", response_model=SaveResponse)

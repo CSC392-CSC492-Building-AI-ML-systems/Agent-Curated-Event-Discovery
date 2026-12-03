@@ -55,7 +55,7 @@ async def track_event_click(
     # check if we need to refresh recommendations
     refresh = await run_in_threadpool(assess_refresh_threshold, user["sub"])
     if refresh:       
-        insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
 
 
 @router.post("/tags/{tag_id}/click", status_code=204)
@@ -90,7 +90,7 @@ async def track_tag_click(
     # check if we need to refresh recommendations
     refresh = await run_in_threadpool(assess_refresh_threshold, user["sub"])
     if refresh:       
-        insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
+        await insert_recommendations_for_user_helper(user_id=str(user["sub"]), db=db)
 
 
 @router.post("/searches", status_code=204)
