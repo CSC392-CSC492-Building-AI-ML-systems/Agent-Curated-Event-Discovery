@@ -1,16 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import EventideLogo from "../components/EventideLogo";
-import OnboardingOptions from "../components/OnboardingOptions";
-import { useAuth } from "../contexts/AuthContext";
-import { usePreferences } from "../contexts/PreferencesContext";
-import { createClient } from "../lib/supabase/client";
-import { savePreferences } from "../api/preferences";
-import type { AgeGroup, Budget, Preferences } from "../api/preferences";
-import { ApiError } from "../api/client";
-import useTags from "../hooks/useTags";
-import { AGE_GROUPS, BUDGETS } from "../data/onboardingOptions";
+import EventideLogo from "../../components/EventideLogo";
+import OnboardingOptions from "../../components/OnboardingOptions";
+import { useAuth } from "../../contexts/AuthContext";
+import { usePreferences } from "../../contexts/PreferencesContext";
+import { createClient } from "../../lib/supabase/client";
+import { savePreferences } from "../../api/preferences";
+import type { AgeGroup, Budget, Preferences } from "../../api/preferences";
+import { ApiError } from "../../api/client";
+import useTags from "../../hooks/useTags";
+import { AGE_GROUPS, BUDGETS } from "../../data/onboardingOptions";
 import "./SignupPage/SignupPage.css";
 import "./OnboardingPage.css";
 
