@@ -198,7 +198,7 @@ export default function DiscoverPage({
               [
                 ["overview", "Home"],
                 ["trending", "Trending"],
-                session && ["foryou", "For You"],
+                ["foryou", "For You"],
                 ["all", range === "all-dates" ? "All Events" : "Upcoming"],
               ] as [DiscoverTab, string][]
             ).filter(Boolean)

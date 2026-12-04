@@ -13,6 +13,7 @@ import useTags from "../../hooks/useTags";
 import { AGE_GROUPS, BUDGETS } from "../../data/onboardingOptions";
 import "./SignupPage/SignupPage.css";
 import "./OnboardingPage.css";
+import type { EventideEvent } from "../../interfaces/interfaces";
 
 const STEPS = ["age", "budget", "interests"] as const;
 const MINIMUM_CURATION_MS = 3000;
@@ -79,7 +80,7 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   catalogue: ReturnType<typeof useTags>;
   onSaved: (preferences: Preferences, userId: string) => void;
 }) {
-  
+  const [recommended, setRecommended] = useState<(EventideEvent)[]>([]);
   const [step, setStep] = useState<Step>(initial.onboarding_completed ? "age" : "welcome");
   console.log(`step: ${step}`);
   const [ageGroup, setAgeGroup] = useState<AgeGroup | null>(initial.age_group);

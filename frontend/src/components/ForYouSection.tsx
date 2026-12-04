@@ -97,7 +97,16 @@ export default function ForYouSection({
 
   const visibleRecs = filterEvents(recommended, browse);
 
-  if (checkingSession || !session) return null;
+  if (checkingSession || !session) {
+    return <div className="discover-empty">
+            <p>
+              Create an account or login to get personalized recommendations.
+            </p>
+            <Link className="pill" to="/signup">
+              Create account
+            </Link>
+          </div>;
+  }
   return (
     <>
     <section aria-labelledby="discover-for-you">
