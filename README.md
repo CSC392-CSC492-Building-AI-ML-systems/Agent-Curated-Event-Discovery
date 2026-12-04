@@ -34,9 +34,10 @@ For testing, verify the following flow:
    <img width="1484" height="797" alt="Screenshot 2026-12-03 at 10 29 40 PM" src="https://github.com/user-attachments/assets/ade9db03-42da-4179-a809-62b64777a58b" />
    <img width="1491" height="797" alt="Screenshot 2026-12-03 at 10 30 33 PM" src="https://github.com/user-attachments/assets/d8be5dc7-d177-41df-8b7b-2bc4e5497f44" />
 
-
 #### 3. Browse Discover: the Home, Trending, For You, and Upcoming / All Events tabs, with search and date/price/18+/tag filters.
    <img width="1494" height="800" alt="Screenshot 2026-12-03 at 10 31 28 PM" src="https://github.com/user-attachments/assets/9d72a263-4485-4ed9-b640-fa3b4711bcef" />
+   <img width="1497" height="795" alt="Screenshot 2026-12-03 at 10 59 15 PM" src="https://github.com/user-attachments/assets/c1f7ac7c-5221-4ecc-9944-d7e0ab725ab0" />
+
 
 #### 4. Save events (bookmark) and add them to your calendar (the `+` button). Calendar **export** or subscribe.
    <img width="1491" height="798" alt="Screenshot 2026-12-03 at 10 39 15 PM" src="https://github.com/user-attachments/assets/27feb2dc-1371-45f6-aef9-79e466248a67" />
@@ -68,7 +69,8 @@ For testing, verify the following flow:
   iCal subscription link.
 - **Notifications Bell** — Alerts "Today / Tomorrow / 1 Week Away" for your saved
   events, with an unread badge.
-- **List and Map View** — See Toronto events through the list view or the interactive map. 
+- **List and Map View** — See Toronto events through the list view or the interactive map.
+- **Friends** — Add and follow frends
 - **Profile** — Control preferences, availability, account security.
 
 # Trouble Shooting
