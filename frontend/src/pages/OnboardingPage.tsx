@@ -13,6 +13,11 @@ import useTags from "../hooks/useTags";
 import { AGE_GROUPS, BUDGETS } from "../data/onboardingOptions";
 import "./SignupPage/SignupPage.css";
 import "./OnboardingPage.css";
+import { toEventideEvent } from "../api/adapters";
+import type { EventideEvent } from "../interfaces/interfaces";
+import DiscoverEventCard from "../components/DiscoverEventCard";
+import { useNavigate } from "react-router-dom";
+import type { ApiEvent } from "../api/types";
 
 const STEPS = ["age", "budget", "interests"] as const;
 const MINIMUM_CURATION_MS = 3000;
@@ -53,7 +58,7 @@ function OnboardingShell({ children }: { children: ReactNode }) {
 export default function OnboardingPage() {
   const auth = useAuth();
   const profile = usePreferences();
-  const catalogue = useTags(!!auth.session);
+  const catalogue = useTags(!!auth.session, true);
   if (auth.loading || (auth.session && profile.loading && !profile.preferences)) {
     return <OnboardingShell><section className="onboarding-panel onboarding-notice" role="status">Loading your preferences…</section></OnboardingShell>;
   }
@@ -81,7 +86,7 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
 }) {
   
   const [step, setStep] = useState<Step>(initial.onboarding_completed ? "age" : "welcome");
-  console.log(`step: ${step}`);
+  const [recommended, setRecommended] = useState<(EventideEvent)[]>([]);
   const [ageGroup, setAgeGroup] = useState<AgeGroup | null>(initial.age_group);
   const [budget, setBudget] = useState<Budget | null>(initial.budget);
   const [interests, setInterests] = useState<number[]>(initial.interest_tag_ids);
@@ -96,7 +101,8 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
   const hasAnswer = step === "age" ? !!ageGroup : step === "budget" ? !!budget : availableInterests.length > 0;
   const canContinue = (hasAnswer || (revisiting && step !== "interests")) &&
     (step !== "interests" || (!catalogue.loading && !catalogue.error));
-
+  const navigate = useNavigate();
+  
   useEffect(() => {
     if (step !== "welcome") heading.current?.focus();
     let timer: number | undefined;
@@ -121,6 +127,12 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
       if (controller.signal.aborted) return;
       if (!preferences.onboarding_completed) throw new Error("Your preferences were not confirmed. Please retry.");
       onSaved(preferences, userId);
+      let recommendedEvents: ApiEvent[] = [];
+      if (Object.hasOwn(preferences, "recommended_events") && preferences.recommended_events) {
+        recommendedEvents = preferences.recommended_events
+      }
+      const recommendedEventsConverted = recommendedEvents.map(event => toEventideEvent(event)).splice(0, 3)
+      setRecommended(recommendedEventsConverted);
       await waitForCuration(MINIMUM_CURATION_MS - (performance.now() - startedAt), controller.signal);
       if (controller.signal.aborted) return;
       setStep("complete");
@@ -175,13 +187,28 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
               </span>
             </div>
           ) : step === "complete"? (
-            <>
             <div key={step} className={`onboarding-finish onboarding-finish-${step}`} role="status">
-              <h1 id={`onboarding-${step}`} ref={heading} tabIndex={-1}/>
+              <h1 id="onboarding-complete">{TITLES.complete}</h1>
+              <div className={"column small-gap"}>
+              {recommended.map(event => (
+                    <DiscoverEventCard
+                        key={event.id}
+                        event={event} 
+                        saved={false}
+                        compact={true}
+                        compactWithDescription={true}
+                        onOpen={()=>{navigate(`/`, {
+                                  state: { origin: { path: "/" } },
+                                });}}
+                        active={false}
+                        redirect={false}
+                        isRecommended={true}
+                      />              
+                    ))}
+              </div>
+              <p>{`${(recommended.length > 0)? "... And more of your": "Your"} events are waiting for you in Discover.`}</p>
+              <Link className="pill onboarding-continue active" to="/" replace>Explore</Link>
             </div>
-            <p>Your events are waiting for you in Discover.</p>
-            <Link className="pill onboarding-continue active" to="/" replace>Explore</Link>
-            </>
           )  : (
             <div className="onboarding-step">
               <div className="onboarding-progress" role="progressbar" aria-label="Onboarding progress" aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuenow={stepIndex + 1} aria-valuetext={`Step ${stepIndex + 1} of ${STEPS.length}`}>

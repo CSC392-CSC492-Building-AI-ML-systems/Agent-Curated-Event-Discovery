@@ -55,23 +55,27 @@ type Props = {
   event: EventideEvent;
   compact?: boolean;
   saved: boolean;
-  onSave: (id: number) => void;
+  onSave?: (id: number) => void | null;
   onOpen: (event: EventideEvent) => void;
   // Only recommended events pass this so the reject button not on regular upcoming section events
   onReject?: (id: number) => void;
   isRecommended?: boolean;
   redirect: boolean;
+  active?: boolean;
+  compactWithDescription?: boolean;
 };
 
 export default function DiscoverEventCard({
   event,
   compact = false,
+  compactWithDescription = false,
   saved,
   onSave,
   onOpen,
   onReject,
   isRecommended,
-  redirect
+  redirect,
+  active = true,
 }: Props) {
   const { logEventClick } = useAnalytics();
   const { session } = useAuth();
@@ -107,8 +111,6 @@ export default function DiscoverEventCard({
       >
         {event.imageUrl ? (
           <img src={event.imageUrl} alt="" loading="lazy" />
-        ) : compact ? (
-          <span className="event-image-placeholder" aria-hidden="true">✦</span>
         ) : null}
         <div className="event-card-copy">
           {isRecommended && (
@@ -125,7 +127,7 @@ export default function DiscoverEventCard({
             </span>
           )}
           {<h3>{event.title}</h3>}
-          {!compact && <p>{isRecommended && event.recommendation ? event.recommendation : event.description}</p>}
+          {(!compact || compactWithDescription) && <p id={compactWithDescription? "event-description-compact": ""}>{isRecommended && event.recommendation ? event.recommendation : event.description}</p>}
           {compact && (
             <span className="event-location">
               {event.venue.name || "Location to be announced"}
@@ -163,18 +165,18 @@ export default function DiscoverEventCard({
       )}
       <div className="event-actions">
         <div className="event-save-wrap">
-          <button
+          {active && onSave && <button
             className="event-save"
             aria-label={`${saved ? "Unsave" : "Save"} ${event.title}`}
             aria-pressed={saved}
             onClick={() => {if (session?.access_token) {onSave(event.id)} else {navigate("/login")}}}
           >
             {saved? <SaveIconFilled fill="#f6545c" stroke="#f6545c" className="icon"/>: <SaveIconFilled fill="white" stroke="#f6545c" className="icon"/>}
-          </button>
+          </button>}
           {!compact && event.saves > 0 && <p className="mini-text">{event.saves}</p>}
         </div>
-        <CalendarEventButton event={event} />
-        {onReject && (
+        {active && <CalendarEventButton event={event} />}
+        {active && onReject && (
           <button
             className="event-save event-reject"
             aria-label={`Not interested in ${event.title}`}

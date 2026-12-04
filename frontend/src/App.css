@@ -1,3 +1,6 @@
+h3 {
+  font-family: 'ABeeZee', system-ui, sans-serif;
+}
 .counter {
   font-size: 16px;
   padding: 5px 10px;
@@ -778,7 +781,11 @@ label {
   font-size: 25px !important;
   gap: 5px;
 }
-
+#event-description-compact{
+  font-style: italic;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
 .event-recommended-reason {
   color: var(--accent);
   font-style: italic;

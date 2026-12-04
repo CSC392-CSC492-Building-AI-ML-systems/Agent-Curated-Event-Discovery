@@ -67,7 +67,7 @@ export function Header(_props: { savedCount?: number }) {
           <button className="pill" disabled={signingOut} onClick={handleSignOut}>{signingOut ? "Logging out…" : "Log out"}</button>
         </> : <Link className="discover-auth-button" to="/signup">Sign Up / Log In</Link>}
         {error && <span role="alert">{error}</span>}
-        <NotificationsPanel />
+        {session && <NotificationsPanel />}
       </div>
     </header>
   );

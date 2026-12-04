@@ -206,6 +206,5 @@
   line-height: 1.2;
   white-space: nowrap;
   pointer-events: none;         /* don't block dragging the thumbs */
-  z-index: 3;
   opacity: 0.9;
 }

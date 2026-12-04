@@ -28,3 +28,4 @@ class PreferencesResponse(BaseModel):
     budget: Budget | None = None
     interest_tag_ids: list[int] = Field(default_factory=list)
     onboarding_completed: bool = False
+    recommended_events: list[dict] | None = None

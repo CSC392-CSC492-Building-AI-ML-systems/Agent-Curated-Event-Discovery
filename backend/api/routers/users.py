@@ -71,6 +71,7 @@ async def put_preferences(
     db: AsyncSession = Depends(get_db),
 ):
     user_id = UUID(user["sub"])
+    recommended_events = []
     try:
         result = await db.execute(select(Tag.id).where(Tag.id.in_(payload.interest_tag_ids)))
         unknown = sorted(set(payload.interest_tag_ids) - set(result.scalars().all()))
@@ -92,9 +93,25 @@ async def put_preferences(
         await db.execute(insert(UserPreferenceTag).values([
             {"user_id": user_id, "tag_id": tag_id} for tag_id in payload.interest_tag_ids
         ]))
+        await db.commit()
         if not onboarding_completed: # this is the first time user saved preferences, refresh requests
             await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
-        await db.commit()
+            rec_events = await db.execute(
+                select(Event, func.ST_AsGeoJSON(Venue.coordinates).label("coordinates_geojson"), UserRecommendedEvent.description, UserRecommendedEvent.reason, UserRecommendedEvent.reason_detail)
+                .join(Event.venue_obj)
+                .join(UserRecommendedEvent, UserRecommendedEvent.event_id == Event.id)
+                .options(selectinload(Event.tags), selectinload(Event.organizer_obj), selectinload(Event.venue_obj))
+                .where(UserRecommendedEvent.user_id == UUID(user["sub"]), UserRecommendedEvent.rejected.is_(False))
+                .order_by(UserRecommendedEvent.rank_position.asc().nulls_last(), Event.id)
+            )
+            rec_events = rec_events.all()
+            for event, coordinates_geojson, description, reason, reason_detail in rec_events:
+                temp = build_event(event, coordinates_geojson)
+                temp["recommendation"] = description
+                temp["reason"] = reason
+                temp["reason_detail"] = reason_detail
+                recommended_events.append(temp)
+    
     except HTTPException:
         await db.rollback()
         raise
@@ -107,7 +124,7 @@ async def put_preferences(
         logger.error("Saving user preferences failed")
         raise HTTPException(status_code=500, detail="Unable to save preferences; please retry") from None
 
-    return PreferencesResponse(**payload.model_dump(), onboarding_completed=True)
+    return PreferencesResponse(**payload.model_dump(), onboarding_completed=True, recommended_events=recommended_events)
 
 @router.get("/me/recommended-events")
 async def get_recommended_events(

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { getTags } from "../api/tags";
 import type { ApiTag } from "../api/types";
 
-export default function useTags(enabled = true) {
+export default function useTags(enabled = true, onboarding = false) {
   const [tags, setTags] = useState<ApiTag[]>([]);
   const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState<string | null>(null);
@@ -17,7 +17,7 @@ export default function useTags(enabled = true) {
         throw new Error("The tags API returned an unexpected response.");
       }
       if (!controller.signal.aborted) {
-        setTags([...new Map(result.map(tag => [tag.id, tag])).values()].sort((a, b) => a.name.localeCompare(b.name)));
+        setTags([...new Map(result.map(tag => [tag.id, tag])).values()].sort((a, b) => a.name.localeCompare(b.name)).filter(tag => !onboarding || tag.name !== "Free"));
         setLoading(false);
       }
     }).catch(reason => {

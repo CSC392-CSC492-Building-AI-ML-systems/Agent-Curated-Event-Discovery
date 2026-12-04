@@ -130,7 +130,7 @@
 .onboarding-back, .onboarding-skip { min-height: 44px; padding: 8px; border: 0; background: transparent; color: var(--eventide-ink); font: inherit; cursor: pointer; }
 .onboarding-back:hover, .onboarding-skip:hover { text-decoration: underline; }
 .onboarding-page .onboarding-continue { min-width: 120px; min-height: 44px; padding: 10px 22px; border-radius: 10px; text-align: center; font: inherit; }
-.onboarding-page .onboarding-continue.active { background: var(--eventide-coral); color: var(--eventide-ink); }
+.onboarding-page .onboarding-continue.active { background: var(--eventide-coral); color: #f1eff2; }
 .onboarding-page .onboarding-continue:disabled { border-color: #e0dce2; background: #f1eff2; color: #746b7b; cursor: not-allowed; }
 .onboarding-finish { display: flex; flex: 1; flex-direction: column; justify-content: center; align-items: center; gap: 20px; text-align: center; }
 .onboarding-finish-saving { animation: onboarding-appear 400ms ease both; }
