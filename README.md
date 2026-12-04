@@ -1,6 +1,8 @@
 # The App
 
 ## About Eventide
+<img width="149" height="56" alt="Screenshot 2026-12-03 at 10 27 02 PM" src="https://github.com/user-attachments/assets/aaf35e96-9cb6-41a0-b5d1-9bd71ff3db10" />
+
 
 Eventide is a **Toronto event-discovery web app**. It
 ingests events from Togather API, filters and enriches them, and presents them to all users on the
@@ -24,22 +26,29 @@ Discover page. Users who sign in benefit from additional features such as person
 
 For testing, verify the following flow:
 
-1. Sign up / log in
-2. Onboarding: pick your age group, budget, and interest tags.
-3. Browse **Discover**: the Home, Trending, For You, and Upcoming / All Events tabs, with
-   search and date/price/18+/tag filters.
-4. **Save** events (bookmark) and **add them to your calendar** (the `+` button).
-5. Watch **For You** (personalized) and **Trending** (most-saved) update as you
-   interact with the app build-up your taste profile.
+#### 1. Sign up / log in
+   <img width="1492" height="798" alt="Screenshot 2026-12-03 at 10 27 56 PM" src="https://github.com/user-attachments/assets/ebb8ecbe-3bc7-457a-9b78-fa5338c29b1a" />
 
-   Recommendations update every 10 minutes, up to a maximum of 50 updates per day. You will recieve an initial set of recommendations after onboarding.
-   After you have built a bigger taste profile, 20 interactions are required to trigger the algorithm.
+#### 2. Onboarding: pick your age group, budget, and interest tags.
+   <img width="1494" height="802" alt="Screenshot 2026-12-03 at 10 30 16 PM" src="https://github.com/user-attachments/assets/251062e1-c0cb-4ab8-a548-eaf264b54415" />
+   <img width="1484" height="797" alt="Screenshot 2026-12-03 at 10 29 40 PM" src="https://github.com/user-attachments/assets/ade9db03-42da-4179-a809-62b64777a58b" />
+   <img width="1491" height="797" alt="Screenshot 2026-12-03 at 10 30 33 PM" src="https://github.com/user-attachments/assets/d8be5dc7-d177-41df-8b7b-2bc4e5497f44" />
 
-   These thresholds are in place to save tokens and AI/API usage. If these thresholds are too long for testing,
-   contact a group member and we can see about lowering them or running the algorithm manually.
+
+#### 3. Browse Discover: the Home, Trending, For You, and Upcoming / All Events tabs, with search and date/price/18+/tag filters.
+   <img width="1494" height="800" alt="Screenshot 2026-12-03 at 10 31 28 PM" src="https://github.com/user-attachments/assets/9d72a263-4485-4ed9-b640-fa3b4711bcef" />
+
+#### 4. Save events (bookmark) and add them to your calendar (the `+` button).
+   <img width="1491" height="798" alt="Screenshot 2026-12-03 at 10 39 15 PM" src="https://github.com/user-attachments/assets/27feb2dc-1371-45f6-aef9-79e466248a67" />
+
+#### 5. Watch "For You" (personalized) and "Trending" (most-saved) Events
+- Updates as you interact with the app build-up your taste profile. Recommendations update every 10 minutes, up to a maximum of 50 updates per day. You will receive an initial set of recommendations after onboarding.
+- After you have built a bigger taste profile, 20 interactions are required to trigger the algorithm. These thresholds are in place to save tokens and AI/API usage. If these thresholds are too long for testing, contact a group member and we can see about lowering them or running the algorithm manually.
+  <img width="1487" height="796" alt="Screenshot 2026-12-03 at 10 36 59 PM" src="https://github.com/user-attachments/assets/a605b1d5-ebb8-44b4-a6bd-2f340cc1105c" />
+
    
-7. Get **notifications** for upcoming saved events, and **export** or
-   **subscribe** to your calendar.
+#### 6. Get **notifications** for upcoming saved events, and **export** or subscribe to your calendar.
+   <img width="1489" height="796" alt="Screenshot 2026-12-03 at 10 40 16 PM" src="https://github.com/user-attachments/assets/6d6a9f1f-4785-4e9f-a25d-37df1aaf99a7" />
 
 ## Main Features
 
