@@ -1,15 +1,4 @@
 # The App
-**Deployed Link**: [Eventide](https://eventide-ivory.vercel.app/)
-
-To test our application, check out the app at this URL. Local run instructions are provided below, but you'll have to contact a group
-member for the API keys.
-
-Note that analytics features are required for the recommendation algorithm to work.
-
-If you have an analytics blocker or ad blocker enabled, these requests may be blocked. The app itself still works, but the personalization
-and AI recommendation features will not. You can check whether this is the case by going to your browser's developer tools and checking
-whether analytics requests are returning `ERR_BLOCKED_BY_CLIENT`.
-
 
 ## About Eventide
 
@@ -18,7 +7,18 @@ ingests events from Togather API, filters and enriches them, and presents them t
 Discover page. Users who sign in benefit from additional features such as personalized recommendations, calendar sync, etc.
 
 ### Tech Stack: 
-**React + Vite** frontend, a **Python FastAPI** backend, **Supabase (Postgres/PostGIS)** database, and **Supabase Auth**.
+- **App:** `React + Vite` frontend, a `Python FastAPI` backend, `Supabase` (Postgres/PostGIS)** database, and `Supabase Auth`**.
+- **Deployment/Cron Jobs:** `Vercel`
+- **LLM:** `jev` and `gemini-3.5-flash-lite`
+
+### LLM Usage
+- **Ingestion** (ingest.py) — Pulls raw events from the Togather API purely a fetching events and deduplication step (no model calls).
+- **Scraping / Enrichment** (scrape.py, helpers.py):
+   - `jev` — Used for event validation (event quality review stage). Raw Togather event data is sent to jev, which returns a true/false judgment on whether it's a real event (eliminating junk events), with a confidence threshold (~0.55) gating what proceeds. This minimizes expensive Gemini tokens usage as jev's cost is extremely low comparitively. 
+   - `Gemini` — Used for event enrichment. The raw event and scraped web-page content is passed to Gemini to generate a JSON object.
+- **Recommendation** (recommendation.py, recommended_event_description.py):
+   - `jev` — Used for event relevance scoring/ranking. For each considered event, jev scores how well the event matches a user's interests, weighing their saved events, repeated clicks, and selected interests/tags. Resulting scores determine the events populated on the user's "For You" list. Availability, budget, and recency are computed locally, not by the LLM.
+   - `Gemini` — Used for personalized event explanations. Generates the short, user-specific description text shown for a recommended event.
 
 ## User flow
 
@@ -54,6 +54,14 @@ For testing, verify the following flow:
   events, with an unread badge.
 - **List and Map View** — See Toronto events through the list view or the interactive map. 
 - **Profile** — Control preferences, availability, account security.
+
+# Trouble Shooting
+- To test our application, check out the app at the deployed URL. Local run instructions are provided below, but you'll have to contact a group
+member for the API keys.
+- Note that analytics features are required for the recommendation algorithm to work.
+- If you have an analytics blocker or ad blocker enabled, these requests may be blocked. The app itself still works, but the personalization
+and AI recommendation features will not. You can check whether this is the case by going to your browser's developer tools and checking
+whether analytics requests are returning `ERR_BLOCKED_BY_CLIENT`.
 
 # Running Locally
 ## Prerequisites
