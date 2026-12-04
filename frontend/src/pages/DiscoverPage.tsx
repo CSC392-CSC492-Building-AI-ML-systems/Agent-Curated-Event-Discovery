@@ -12,7 +12,6 @@ import "./DiscoverPage.css";
 import filterEvents from "../utils/filterEvents";
 import { useSearchTracking } from "../hooks/useSearchTracking";
 import { INITIAL_FILTERS, MAX_PRICE, MIN_PRICE } from "../interfaces/constants";
-import { useAuth } from "../contexts/AuthContext";
 
 const TRENDING_COUNT = 25;  // Change to modify the maximum number of trending events displayed
 const STRIP_LIMIT = 15;  // 15 events displayed before "-> More" button
