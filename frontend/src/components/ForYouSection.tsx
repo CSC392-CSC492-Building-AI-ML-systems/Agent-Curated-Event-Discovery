@@ -136,8 +136,7 @@ export default function ForYouSection({
         ) : (
           <div className="discover-empty">
             <p>
-              Your preferences are saved. Personalized recommendations are coming
-              soon.
+              Your preferences are saved. Click around and save some events to help us learn your tastes and recommend events.
             </p>
             <Link className="pill" to="/onboarding">
               Edit preferences

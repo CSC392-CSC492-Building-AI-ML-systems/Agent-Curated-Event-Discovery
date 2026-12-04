@@ -78,8 +78,6 @@ async def put_preferences(
             raise HTTPException(status_code=422, detail=f"Unknown interest tag IDs: {unknown}")
         result = await db.execute(select(UserPreferences.onboarding_completed).where(UserPreferences.user_id == user_id))
         onboarding_completed = result.scalar_one_or_none()
-        if not onboarding_completed: # this is the first time user saved preferences, refresh requests
-            await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
         values = {
             "age_group": payload.age_group,
             "budget": payload.budget,
@@ -94,6 +92,8 @@ async def put_preferences(
         await db.execute(insert(UserPreferenceTag).values([
             {"user_id": user_id, "tag_id": tag_id} for tag_id in payload.interest_tag_ids
         ]))
+        if not onboarding_completed: # this is the first time user saved preferences, refresh requests
+            await insert_recommendations_for_user_helper(user_id=str(user_id), db=db)
         await db.commit()
     except HTTPException:
         await db.rollback()
