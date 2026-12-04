@@ -38,17 +38,24 @@ For testing, verify the following flow:
 #### 3. Browse Discover: the Home, Trending, For You, and Upcoming / All Events tabs, with search and date/price/18+/tag filters.
    <img width="1494" height="800" alt="Screenshot 2026-12-03 at 10 31 28 PM" src="https://github.com/user-attachments/assets/9d72a263-4485-4ed9-b640-fa3b4711bcef" />
 
-#### 4. Save events (bookmark) and add them to your calendar (the `+` button).
+#### 4. Save events (bookmark) and add them to your calendar (the `+` button). Calendar **export** or subscribe.
    <img width="1491" height="798" alt="Screenshot 2026-12-03 at 10 39 15 PM" src="https://github.com/user-attachments/assets/27feb2dc-1371-45f6-aef9-79e466248a67" />
-
+   <img width="1494" height="798" alt="Screenshot 2026-12-03 at 10 46 33 PM" src="https://github.com/user-attachments/assets/2e3909c1-af0d-4a1c-9baa-86f358518ed5" />
+   
 #### 5. Watch "For You" (personalized) and "Trending" (most-saved) Events
 - Updates as you interact with the app build-up your taste profile. Recommendations update every 10 minutes, up to a maximum of 50 updates per day. You will receive an initial set of recommendations after onboarding.
 - After you have built a bigger taste profile, 20 interactions are required to trigger the algorithm. These thresholds are in place to save tokens and AI/API usage. If these thresholds are too long for testing, contact a group member and we can see about lowering them or running the algorithm manually.
-  <img width="1487" height="796" alt="Screenshot 2026-12-03 at 10 36 59 PM" src="https://github.com/user-attachments/assets/a605b1d5-ebb8-44b4-a6bd-2f340cc1105c" />
+<img width="1487" height="796" alt="Screenshot 2026-12-03 at 10 36 59 PM" src="https://github.com/user-attachments/assets/a605b1d5-ebb8-44b4-a6bd-2f340cc1105c" />
 
+#### 6. Mark Calendar Availability
+   <img width="1489" height="800" alt="Screenshot 2026-12-03 at 10 52 02 PM" src="https://github.com/user-attachments/assets/933d41c9-d0bb-4bfb-b7ae-fef64e40fd81" />
    
-#### 6. Get **notifications** for upcoming saved events, and **export** or subscribe to your calendar.
+#### 7. Get **notifications** for upcoming saved events
    <img width="1489" height="796" alt="Screenshot 2026-12-03 at 10 40 16 PM" src="https://github.com/user-attachments/assets/6d6a9f1f-4785-4e9f-a25d-37df1aaf99a7" />
+
+#### 8. Follow Friends
+   <img width="1494" height="608" alt="Screenshot 2026-12-03 at 10 48 51 PM" src="https://github.com/user-attachments/assets/b17941da-b5ac-4dee-b7b8-b775ff1dc6f2" />
+<img width="1487" height="796" alt="Screenshot 2026-12-03 at 10 53 35 PM" src="https://github.com/user-attachments/assets/1ebaea7d-bde4-4611-ab3e-d40e5a400fbb" />
 
 ## Main Features
 
