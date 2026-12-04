@@ -33,14 +33,14 @@ function waitForCuration(milliseconds: number, signal: AbortSignal): Promise<voi
   });
 }
 type Step = "welcome" | typeof STEPS[number] | "saving" | "complete";
-const TITLES: Record<Step, string | string[]> = {
+const TITLES = {
   welcome: "Let’s get started on finding events that match you.",
   age: "What is your age group?",
   budget: "How much do you usually spend per event?",
   interests: "What are you interested in?",
   saving: ["Saving preferences", "Curating events for you", "Almost done"],
   complete: "Curation complete!",
-};
+} satisfies Record<Step, string | string[]>;
 
 function OnboardingShell({ children }: { children: ReactNode }) {
   
@@ -169,7 +169,7 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
           ) : step === "saving" ? (
             <div key={step} className={`onboarding-finish onboarding-finish-${step}`} role="status">
               <span className="onboarding-curating-text" aria-live="polite">
-                {TITLES[step].map((title, index) => (
+                {TITLES.saving.map((title, index) => (
                   <h1 key={index}>{title}<span className="onboarding-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></h1>
                 ))}
               </span>
