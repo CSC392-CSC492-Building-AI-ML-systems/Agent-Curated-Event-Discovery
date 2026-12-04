@@ -34,7 +34,6 @@ export default function DiscoverPage({
   error,
   retry,
 }: EventPageProps) {
-  const { session } = useAuth();
   const { search, range, sort, tags } = browse;
   const location = useLocation();
   const [tempMin, setTempMin] = useState(MIN_PRICE)

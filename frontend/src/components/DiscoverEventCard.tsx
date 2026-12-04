@@ -62,11 +62,13 @@ type Props = {
   isRecommended?: boolean;
   redirect: boolean;
   active?: boolean;
+  compactWithDescription?: boolean;
 };
 
 export default function DiscoverEventCard({
   event,
   compact = false,
+  compactWithDescription = false,
   saved,
   onSave,
   onOpen,
@@ -125,7 +127,7 @@ export default function DiscoverEventCard({
             </span>
           )}
           {<h3>{event.title}</h3>}
-          {!compact && <p>{isRecommended && event.recommendation ? event.recommendation : event.description}</p>}
+          {(!compact || compactWithDescription) && <p id={compactWithDescription? "event-description-compact": ""}>{isRecommended && event.recommendation ? event.recommendation : event.description}</p>}
           {compact && (
             <span className="event-location">
               {event.venue.name || "Location to be announced"}

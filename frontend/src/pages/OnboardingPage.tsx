@@ -86,7 +86,6 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
 }) {
   
   const [step, setStep] = useState<Step>(initial.onboarding_completed ? "age" : "welcome");
-  console.log(`step: ${step}`);
   const [recommended, setRecommended] = useState<(EventideEvent)[]>([]);
   const [ageGroup, setAgeGroup] = useState<AgeGroup | null>(initial.age_group);
   const [budget, setBudget] = useState<Budget | null>(initial.budget);
@@ -197,11 +196,13 @@ function OnboardingForm({ userId, initial, catalogue, onSaved }: {
                         event={event} 
                         saved={false}
                         compact={true}
+                        compactWithDescription={true}
                         onOpen={()=>{navigate(`/`, {
                                   state: { origin: { path: "/" } },
                                 });}}
                         active={false}
                         redirect={false}
+                        isRecommended={true}
                       />              
                     ))}
               </div>
